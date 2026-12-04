@@ -129,7 +129,7 @@ beforeAll(async () => {
   await Promise.all([
     import("./Journal"),
     import("./BotsHome"),
-    import("./PotPage"),
+    import("./TradeHome"),
     import("./RiskPage"),
     import("./ProfilePage"),
     import("./Portfolio"),
@@ -213,11 +213,37 @@ describe("side panel", () => {
     expect(within(tabs).getByRole("link", { name: "Grid bots" }).getAttribute("aria-current")).toBe(
       "page",
     );
-    expect(within(tabs).getByRole("link", { name: "DCA bots" }).getAttribute("href")).toBe(
-      "#/dca-book",
+    expect(within(tabs).getByRole("link", { name: "Swing bots" }).getAttribute("href")).toBe(
+      "#/bots",
     );
+    expect(within(tabs).queryByRole("link", { name: "Weekly DCA" })).toBeNull();
     expect(screen.queryByText(/Rebalancing/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Expand side panel" }));
+  });
+});
+
+describe("Trade page", () => {
+  it("opens Weekly DCA first, Trades by its own link, and keeps Trade lit in the side panel", async () => {
+    window.location.hash = "#/trade";
+    serve({ ...basics, "GET /portfolio": () => [200, portfolio] });
+    render(<App />);
+    await screen.findByRole("navigation", { name: "Trade" });
+    // Looked up each time: the page remounts when the tab changes (it's keyed by page).
+    const tab = (name: string) =>
+      within(screen.getByRole("navigation", { name: "Trade" })).getByRole("link", { name });
+    expect(tab("Weekly DCA").getAttribute("aria-current")).toBe("page");
+    expect(tab("Trades").getAttribute("href")).toBe("#/trades");
+    const nav = screen.getByRole("navigation", { name: "Main" });
+    expect(within(nav).getByRole("link", { name: "Trade" }).getAttribute("aria-current")).toBe(
+      "page",
+    );
+
+    window.location.hash = "#/trades";
+    fireEvent(window, new HashChangeEvent("hashchange"));
+    await waitFor(() => expect(tab("Trades").getAttribute("aria-current")).toBe("page"));
+    expect(within(nav).getByRole("link", { name: "Trade" }).getAttribute("aria-current")).toBe(
+      "page",
+    );
   });
 });
 
@@ -252,6 +278,31 @@ describe("feature flags", () => {
     expect(screen.queryByRole("heading", { level: 1, name: "Journal" })).toBeNull();
   });
 
+  it("with the Dashboard off, opens the first page on as home, and says so only for others", async () => {
+    window.location.hash = "#/";
+    serve({
+      ...basics,
+      "GET /portfolio": () => [200, portfolio],
+      "GET /settings/features": () => [200, { flags: { dashboard: false, journal: false } }],
+    });
+    render(<App />);
+    const nav = await screen.findByRole("navigation", { name: "Main" });
+    await waitFor(() =>
+      expect(
+        within(nav).getByRole("link", { name: "Portfolio" }).getAttribute("aria-current"),
+      ).toBe("page"),
+    );
+    expect(within(nav).queryByRole("link", { name: "Dashboard" })).toBeNull();
+    expect(screen.queryByText(/is off, so this opened/)).toBeNull();
+
+    window.location.hash = "#/journal";
+    fireEvent(window, new HashChangeEvent("hashchange"));
+    expect(await screen.findByRole("status")).toHaveProperty(
+      "textContent",
+      "Journal is off, so this opened Portfolio. Turn it on in Settings",
+    );
+  });
+
   it("switches a page from Settings and the side panel follows", async () => {
     window.location.hash = "#/settings";
     let flags: Record<string, boolean> = {};
@@ -267,7 +318,10 @@ describe("feature flags", () => {
     render(<App />);
     const risk = await screen.findByRole("switch", { name: "Risk page" });
     expect(risk.getAttribute("aria-checked")).toBe("true");
-    expect(screen.getByRole("switch", { name: "Dashboard page" })).toHaveProperty("disabled", true);
+    expect(screen.getByRole("switch", { name: "Dashboard page" })).toHaveProperty(
+      "disabled",
+      false,
+    );
     expect(screen.getByRole("switch", { name: "Settings page" })).toHaveProperty("disabled", true);
     const nav = screen.getByRole("navigation", { name: "Main" });
     expect(within(nav).getByRole("link", { name: "Risk" })).toBeTruthy();
@@ -628,7 +682,7 @@ describe("portfolio page", () => {
     fireEvent.click(await screen.findByRole("button", { name: "BNB: open its details" }));
     expect(screen.getByText("On Binance")).toBeTruthy();
     const act = screen.getByRole("link", { name: "Take profit or add funds on Trade" });
-    expect(act.getAttribute("href")).toBe("#/trade"); // not a DCA coin: its book is Trade
+    expect(act.getAttribute("href")).toBe("#/trades"); // not a DCA coin: its book is Trades
     fireEvent.click(screen.getByRole("button", { name: "TAO: open its details" }));
     const open = document.querySelector("tr.port-open") as HTMLElement;
     expect(within(open).getByText("On the Ledger")).toBeTruthy();
