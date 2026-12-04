@@ -2777,6 +2777,18 @@ button.jtag {
 .botsh-tabs .track {
   margin-bottom: 0;
 }
+/* The tab bar of the Trade and Bots pages (TradeHome, BotsHome): here, not in bots.css, which
+   loads only with the Bots page (decision 104). */
+.botsh-tabs.wrap {
+  display: flex;
+  gap: 4px;
+  padding-top: 18px;
+  padding-bottom: 0;
+}
+.botsh-tabs + main.wrap,
+.botsh-tabs + .wrap {
+  padding-top: 20px;
+}
 .tabs button,
 .acc-tabs button,
 .track > button,

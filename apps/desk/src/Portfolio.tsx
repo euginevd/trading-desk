@@ -330,7 +330,7 @@ function HoldingDetail({
               Take profit or add funds on the DCA book
             </a>
           ) : (
-            <a className="btn btn-small" href="#/trade">
+            <a className="btn btn-small" href="#/trades">
               Take profit or add funds on Trade
             </a>
           )

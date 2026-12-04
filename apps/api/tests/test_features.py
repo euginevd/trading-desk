@@ -50,11 +50,14 @@ def test_a_bad_switch_is_refused(store: Store, body: dict[str, object]) -> None:
     assert features.view(store)["flags"] == {}
 
 
-@pytest.mark.parametrize("feature", ["dashboard", "settings"])
-def test_dashboard_and_settings_cannot_be_switched_off(store: Store, feature: str) -> None:
+def test_settings_cannot_be_switched_off(store: Store) -> None:
     with pytest.raises(Refused):
-        features.switch(store, {"id": feature, "on": False})
-    assert features.switch(store, {"id": feature, "on": True})["flags"][feature] is True
+        features.switch(store, {"id": "settings", "on": False})
+    assert features.switch(store, {"id": "settings", "on": True})["flags"]["settings"] is True
+
+
+def test_the_dashboard_can_be_switched_off(store: Store) -> None:
+    assert features.switch(store, {"id": "dashboard", "on": False})["flags"]["dashboard"] is False
 
 
 def test_the_number_of_flags_is_capped(store: Store) -> None:
