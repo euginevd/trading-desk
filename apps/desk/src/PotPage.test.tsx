@@ -613,22 +613,28 @@ describe("the trading pot", () => {
   });
 
   it("adds up realized P&L from closed trades against what went in, this month under it", async () => {
-    const closed = (ref: string, result: string, at: number) =>
-      trade({ ref, status: "closed", result, closed: at, now: null });
-    serve(
-      pot({
-        trades: [
-          trade({}),
-          closed("TRD-SOL-26W46-1", "3", NOW - 1000),
-          closed("TRD-ETH-26W40-1", "-1", NOW - 90 * 86_400_000),
-        ],
-      }),
-    );
-    render(<PotPage />);
-    await screen.findByRole("heading", { level: 1 });
-    const real = (await screen.findByText("Realized")).closest("div") as HTMLElement;
-    expect(real.textContent).toContain("+$2.00"); // 3 − 1
-    expect(real.textContent).toContain("+$3.00 this month");
+    // "This month" is the page's today: pin it to the fixtures' month (it failed once December came).
+    vi.useFakeTimers({ toFake: ["Date"], now: NOW });
+    try {
+      const closed = (ref: string, result: string, at: number) =>
+        trade({ ref, status: "closed", result, closed: at, now: null });
+      serve(
+        pot({
+          trades: [
+            trade({}),
+            closed("TRD-SOL-26W46-1", "3", NOW - 1000),
+            closed("TRD-ETH-26W40-1", "-1", NOW - 90 * 86_400_000),
+          ],
+        }),
+      );
+      render(<PotPage />);
+      await screen.findByRole("heading", { level: 1 });
+      const real = (await screen.findByText("Realized")).closest("div") as HTMLElement;
+      expect(real.textContent).toContain("+$2.00"); // 3 − 1
+      expect(real.textContent).toContain("+$3.00 this month");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("lists the watchlist as a table, a row a coin", async () => {

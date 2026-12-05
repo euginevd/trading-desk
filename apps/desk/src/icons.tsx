@@ -190,6 +190,13 @@ export const BoltIcon = () => (
   </svg>
 );
 
+// Swing bots: a price swinging up and down a range.
+export const SwingIcon = () => (
+  <svg {...pill}>
+    <path d="M3 12c2.5-6 5-6 7.5 0s5 6 7.5 0 2.5-3 3-3" />
+  </svg>
+);
+
 export const GridLinesIcon = () => (
   <svg {...pill}>
     <path d="M4 8h16M4 12h16M4 16h16" strokeDasharray="2 2.5" />
