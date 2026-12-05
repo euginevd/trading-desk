@@ -14,7 +14,8 @@ from api.trading import Refused
 
 KEY = "feature_flags"
 ID = re.compile(r"^[a-z][a-z0-9-]{0,39}$")
-ALWAYS_ON = frozenset({"dashboard", "settings"})  # the way back to the switches
+# The way back to the switches; the Dashboard may go (owner, 5 Dec 2026).
+ALWAYS_ON = frozenset({"settings"})
 MAX_FLAGS = 100
 
 
@@ -40,7 +41,7 @@ def switch(store: Store, body: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(on, bool):
         raise Refused("Say on as true or false.")
     if feature in ALWAYS_ON and not on:
-        raise Refused("Dashboard and Settings stay on, so you can always get back here.")
+        raise Refused("Settings stays on, so you can always get back here.")
     flags = _flags(store)
     if feature not in flags and len(flags) >= MAX_FLAGS:
         raise Refused(f"At most {MAX_FLAGS} features can be switched.")
