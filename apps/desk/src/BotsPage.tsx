@@ -2,7 +2,7 @@
 // the bots run and have made in a sentence; Running, Stopped and Coins; chips by type with their
 // counts; each bot a block of its figures with its status and actions. A bot's own page and the
 // setups stay with its type's code, which this page asks to open them. It shows one type at a
-// time, as the Bots page's Opportunities (DCA) or Grid bots tab (BotsHome.tsx).
+// time, as the Bots page's Swing bots or Grid bots tab (BotsHome.tsx).
 import { type ReactNode, useCallback, useRef, useState } from "react";
 import { CreateMenu, useWatchCoins, type BotAsk, type BotHandle } from "./BotKit";
 import CoinIcon from "./CoinIcon";

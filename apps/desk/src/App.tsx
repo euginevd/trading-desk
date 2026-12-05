@@ -57,11 +57,12 @@ type Page =
   | "tax"
   | "bots"
   | "settings"
-  | "dca-book";
+  | "dca-book"
+  | "trades";
 // A page that can be switched off loads its code only when it opens (decision 85).
 const Journal = lazy(() => import("./Journal"));
 const BotsHome = lazy(() => import("./BotsHome"));
-const PotPage = lazy(() => import("./PotPage"));
+const TradeHome = lazy(() => import("./TradeHome"));
 const RiskPage = lazy(() => import("./RiskPage"));
 const TaxPage = lazy(() => import("./TaxPage"));
 const ProfilePage = lazy(() => import("./ProfilePage"));
@@ -90,7 +91,7 @@ class PageFailed extends Component<{ children: ReactNode }, { failed: boolean }>
   }
 }
 
-// The switch each page answers to; the DCA book is part of Bots.
+// The switch each page answers to; the DCA book and the Trading account are Trade's tabs.
 const FEATURE_OF: Record<Page, FeatureId> = {
   dashboard: "dashboard",
   profile: "profile",
@@ -101,7 +102,8 @@ const FEATURE_OF: Record<Page, FeatureId> = {
   tax: "tax",
   bots: "bots",
   settings: "settings",
-  "dca-book": "bots",
+  "dca-book": "trade",
+  trades: "trade",
   backtest: "backtest",
 };
 const TICK_MS = 30_000;
@@ -127,30 +129,21 @@ const PAGES: { page: Page; hash: string; name: string; Icon: () => React.JSX.Ele
   { page: "dashboard", hash: "#/", name: "Dashboard", Icon: DashboardIcon },
   { page: "portfolio", hash: "#/portfolio", name: "Portfolio", Icon: PortfolioIcon },
   { page: "journal", hash: "#/journal", name: "Journal", Icon: JournalIcon },
+  // Trade: Weekly DCA (first) and Trades, the owner's two ways of buying (5 Dec 2026).
   { page: "trade", hash: "#/trade", name: "Trade", Icon: TradeIcon },
   { page: "backtest", hash: "#/backtest", name: "Backtest", Icon: BacktestIcon },
   { page: "risk", hash: "#/risk", name: "Risk", Icon: RiskIcon },
   { page: "tax", hash: "#/tax", name: "Tax", Icon: TaxIcon },
+  // Swing and grid bots share one page (decision 68); the old links open it filtered.
+  { page: "bots", hash: "#/bots", name: "Bots", Icon: DcaIcon },
 ];
-// DCA and grid bots share one page (decision 68); the old links open it filtered.
-const BOTS_PAGE: (typeof PAGES)[number] = {
-  page: "bots",
-  hash: "#/bots",
-  name: "Bots",
-  Icon: DcaIcon,
-};
 const OLD_BOT_LINKS: Record<string, BotsTab> = { "#/dca": "opportunities", "#/grid": "grid" };
 
-// The Bots page's tab: Accumulation (the DCA book) unless the link asks for the others.
+// The Bots page's tab: Swing bots unless the link asks for Grid bots.
 function botsTabFromHash(): BotsTab {
   const [path, query] = window.location.hash.split("?");
   return (
-    OLD_BOT_LINKS[path ?? ""] ??
-    (path === "#/bots" && query === "dca"
-      ? "opportunities"
-      : path === "#/bots" && query === "grid"
-        ? "grid"
-        : "accumulate")
+    OLD_BOT_LINKS[path ?? ""] ?? (path === "#/bots" && query === "grid" ? "grid" : "opportunities")
   );
 }
 const PROFILE_PAGE: (typeof PAGES)[number] = {
@@ -169,8 +162,9 @@ const SETTINGS_PAGE: (typeof PAGES)[number] = {
 function pageFromHash(): Page {
   const hash = window.location.hash.split("?")[0] ?? "";
   if (hash in OLD_BOT_LINKS) return "bots";
-  if (hash === "#/dca-book") return "dca-book"; // reached from the Dashboard's DCA widget
-  const found = [...PAGES, BOTS_PAGE, PROFILE_PAGE, SETTINGS_PAGE].find((p) => p.hash === hash);
+  if (hash === "#/dca-book") return "dca-book"; // Trade › Weekly DCA, with the book's options
+  if (hash === "#/trades") return "trades"; // Trade › Trades, the Trading account
+  const found = [...PAGES, PROFILE_PAGE, SETTINGS_PAGE].find((p) => p.hash === hash);
   return found?.page ?? "dashboard";
 }
 
@@ -392,9 +386,14 @@ export default function App() {
   };
 
   const shows = (target: Page) => flags !== null && featureOn(flags, FEATURE_OF[target]);
-  // A page switched off opens the Dashboard, saying why; null while the switches load.
+  // Home is the first page switched on, in the rail's order: the Dashboard unless it's off
+  // (owner, 5 Dec 2026); Settings is always on. A page switched off opens home, saying why
+  // (not for the Dashboard itself: switching it off is how home moves). Null while loading.
+  const home: Page =
+    [...PAGES, PROFILE_PAGE, SETTINGS_PAGE].find((p) => shows(p.page))?.page ?? "settings";
   const hidden = flags === null ? null : shows(page) ? false : FEATURE_OF[page];
-  const current: Page = hidden ? "dashboard" : page;
+  const current: Page = hidden ? home : page;
+  const homeName = [...PAGES, PROFILE_PAGE, SETTINGS_PAGE].find((p) => p.page === home)?.name;
 
   const link = ({ page: target, hash, name, Icon }: (typeof PAGES)[number]) =>
     shows(target) && (
@@ -402,7 +401,10 @@ export default function App() {
         key={target}
         href={hash}
         aria-current={
-          current === target || (target === "bots" && current === "dca-book") ? "page" : undefined
+          current === target ||
+          (target === "trade" && (current === "dca-book" || current === "trades"))
+            ? "page"
+            : undefined
         }
         title={folded ? name : undefined}
       >
@@ -436,7 +438,6 @@ export default function App() {
         </button>
         <nav className="side-nav" aria-label="Main">
           {PAGES.map(link)}
-          {link(BOTS_PAGE)}
           <div className="side-rule" />
           {link(PROFILE_PAGE)}
           {link(SETTINGS_PAGE)}
@@ -514,7 +515,7 @@ export default function App() {
           </button>
           <div className="tickers num" aria-label="Market">
             {tickers.map((t) => (
-              <a key={t.coin} className="tick" href="#/trade" title="Bitcoin's price">
+              <a key={t.coin} className="tick" href="#/trades" title="Bitcoin's price">
                 <span className="tick-coin">{t.coin}</span>
                 <span>
                   <b>{Math.round(Number(t.price)).toLocaleString("en-AU")}</b>{" "}
@@ -591,9 +592,10 @@ export default function App() {
           )}
         </header>
         <FeaturesContext.Provider value={features}>
-          {hidden && (
+          {hidden && hidden !== "dashboard" && (
             <p className="feature-off" role="status">
-              {FEATURES.find((f) => f.id === hidden)?.name} is off, so this opened the Dashboard.{" "}
+              {FEATURES.find((f) => f.id === hidden)?.name} is off, so this opened{" "}
+              {home === "dashboard" ? "the Dashboard" : homeName}.{" "}
               <a href="#/settings">Turn it on in Settings</a>
             </p>
           )}
@@ -605,17 +607,18 @@ export default function App() {
                 </main>
               }
             >
-              {hidden === null && page !== "dashboard" && page !== "settings" ? (
+              {hidden === null && page !== "settings" ? (
                 <main className="wrap" aria-busy="true">
                   <p className="muted">Loading…</p>
                 </main>
-              ) : current === "trade" ? (
-                <PotPage
+              ) : current === "trade" || current === "dca-book" || current === "trades" ? (
+                <TradeHome
+                  tab={current === "trades" ? "trades" : "dca"}
                   tradingOn={settings ? settings.tradingOn : null}
                   fear={fear}
                   global={global}
                 />
-              ) : current === "bots" || current === "dca-book" ? (
+              ) : current === "bots" ? (
                 <BotsHome tab={botsTab} />
               ) : current === "backtest" ? (
                 <BacktestPage />
