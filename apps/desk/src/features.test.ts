@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import { FEATURES, type FeatureInfo, featureOn, isNew } from "./features";
 
 describe("feature flags", () => {
-  it("starts today's pages on, and keeps Dashboard and Settings on whatever is saved", () => {
+  it("starts today's pages on, keeps Settings on whatever is saved, and lets the Dashboard go", () => {
     expect(FEATURES.every((f) => featureOn({}, f.id))).toBe(true);
     expect(featureOn({ journal: false }, "journal")).toBe(false);
-    expect(featureOn({ dashboard: false, settings: false }, "dashboard")).toBe(true);
+    expect(featureOn({ dashboard: false, settings: false }, "dashboard")).toBe(false);
     expect(featureOn({ settings: false }, "settings")).toBe(true);
   });
 
