@@ -2,7 +2,7 @@
 # The api (decision 14). Built from the repo root: docker build -f apps/api/Dockerfile .
 
 # Build: uv's own image, the same one CI uses, pinned by digest.
-FROM ghcr.io/astral-sh/uv:0.13.9-python3.13-trixie-slim@sha256:803d2b80b6913e562837d69f037f39bfea80f51ef3f0dd0d8fdffbd95688fd6d AS build
+FROM ghcr.io/astral-sh/uv:0.13.12-python3.13-trixie-slim@sha256:71415039adbf7e27f8a6afcbe1905f20d564858e3e24eadaf83e2f9873e5f884 AS build
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never
 WORKDIR /app
 COPY pyproject.toml uv.lock .python-version ./
