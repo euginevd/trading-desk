@@ -88,8 +88,8 @@ export default function Coach() {
         <>
           <Hero coach={coach} fetched={fetched} loading={loading} onRefresh={refresh} />
           <DepositStrip deposits={coach.deposits} />
-          {/* The DCA book is on the Bots page: hidden with it (decision 85). */}
-          <Feature id="bots">
+          {/* The DCA book is Trade's Weekly DCA tab: hidden with it (decisions 85, 104). */}
+          <Feature id="trade">
             <DcaWidget />
           </Feature>
           {/* Watch today, Ask the desk and the weekly recap are off until the desk's new
@@ -154,7 +154,7 @@ function Hero({
         {message.link === "trade" && (
           <Feature id="trade">
             <p>
-              <a href="#/trade">Go to Trade</a>
+              <a href="#/trades">Go to Trades</a>
             </p>
           </Feature>
         )}

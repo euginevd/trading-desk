@@ -25,7 +25,7 @@ export type FeatureInfo = {
   what: string;
   // On before the owner chooses: today's pages are, so nothing vanished when the switches came.
   startsOn: boolean;
-  // Dashboard and Settings: the way back to the switches.
+  // Settings: the way back to the switches (the Dashboard may go, owner 5 Dec 2026).
   always?: boolean;
   // What keeps running while it's hidden, said beside its switch when it's off.
   keeps?: string;
@@ -37,16 +37,16 @@ export const FEATURES: FeatureInfo[] = [
     name: "Dashboard",
     what: "The morning view and its widgets",
     startsOn: true,
-    always: true,
+    keeps: "Telegram messages and the Monday close-out keep running",
   },
   { id: "portfolio", name: "Portfolio", what: "Binance and your Ledger", startsOn: true },
   { id: "journal", name: "Journal", what: "Your trades with tags and notes", startsOn: true },
   {
     id: "trade",
     name: "Trade",
-    what: "The Trading account and New trade",
+    what: "Weekly DCA (the DCA book) and Trades (the Trading account)",
     startsOn: true,
-    keeps: "Open trades keep their stops and targets",
+    keeps: "Open trades keep their stops and targets; DCA limits stay open",
   },
   {
     id: "backtest",
@@ -70,7 +70,7 @@ export const FEATURES: FeatureInfo[] = [
   {
     id: "bots",
     name: "Bots",
-    what: "Accumulation (the DCA book), Opportunities and Grid bots",
+    what: "Swing bots and Grid bots",
     startsOn: true,
     keeps: "Bots you switched on keep running",
   },
