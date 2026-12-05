@@ -3230,16 +3230,6 @@ dialog.ntf {
     justify-items: start;
   }
 }
-/* The Trade page's two views, like the Bots page's tabs. */
-.pot-views {
-  margin: 18px 0 4px;
-}
-.pot-views .track {
-  display: inline-flex;
-}
-.pot-views .track button .acc-n {
-  margin-left: 6px;
-}
 .ldr-join {
   display: grid;
   gap: 4px;
@@ -3253,9 +3243,6 @@ dialog.ntf {
 .pot-scan-top {
   align-items: center;
   margin-top: 8px;
-}
-.pot-views {
-  margin: 0 0 14px;
 }
 .ldr-why {
   margin: 0 0 6px;

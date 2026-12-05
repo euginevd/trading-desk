@@ -21,7 +21,7 @@ Mistakes an agent has made, each with its one-line fix, by area ([AGENTS.md](../
 13b. Freqtrade: FreqAI backtests refuse an open-ended `--timerange`, and `download-data --days` only adds candles newer than those kept: give an end date, and run it again with `--prepend` for older history.
 13c. Containers sharing a `local/` folder run as different users (api 10001, Freqtrade 1000), and Docker Desktop keeps the mode: the folder's maker opens it (`chmod 0o777`, `worker.py`) or the other's writes fail.
 13d. Before writing a new module, check its name isn't taken (`ls` the folder): a new `api/ledger.py` overwrote the tax fills module of that name; the Ledger reader is `ledger_wallet.py`.
-13a. A cloud session's git config can name Claude as author (rule 29): commit with `git -c user.name=… -c user.email=…` from the last human commit, and check `git log -1 --format=%an` before pushing.
+13a. A cloud session's git config can name Claude as author (rule 29): commit with `git -c user.name=… -c user.email=…` from the last human commit, and check `git log -1 --format=%an` before pushing; no AI trailers.
 
 ## CI
 

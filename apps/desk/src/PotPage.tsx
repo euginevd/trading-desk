@@ -24,7 +24,6 @@ import { errorOf, percent } from "./format";
 import AgentAvatar from "./AgentIcons";
 import AccountWatchlist from "./AccountWatchlist";
 import CoinIcon from "./CoinIcon";
-import { BoltIcon, CoinsIcon } from "./icons";
 import { dated, dollars, qty, roundPrice, when, wholeDollars } from "./dcaFormat";
 import { Live } from "./Figures";
 import PotChat, { usePotChat } from "./PotChat";
@@ -59,7 +58,6 @@ import type {
 } from "./types";
 import "./pot.css";
 
-const VIEW_KEY = "desk.account.view";
 const CHAT_KEY = "desk.pot.chat";
 function readFlag(key: string): boolean {
   try {
@@ -659,10 +657,13 @@ function PutIn({ label, onDone }: { label: string; onDone: (view: PotView) => vo
 // fear and global: the top bar's Fear & Greed and market figures, read once by App and handed
 // down for the market cards; null while unknown.
 export default function PotPage({
+  view = "mine",
   tradingOn = null,
   fear = null,
   global = null,
 }: {
+  // Trade's Trades tab (your own trades) or its Market scan tab (decision 105).
+  view?: "mine" | "scan";
   tradingOn?: boolean | null;
   fear?: Sentiment | null;
   global?: MarketGlobal | null;
@@ -693,22 +694,6 @@ export default function PotPage({
   const [tradesOpen, toggleTrades] = useFold("acc-trades");
   // Positions' filter, on the tabs' row: all, open (something bought) or not filled yet.
   const [show, setShow] = useState<Show>("all");
-  // Two views (owner, 21 Nov 2026): your own trades, and the agent's market scan.
-  const [view, setView] = useState<"mine" | "scan">(() => {
-    try {
-      return window.localStorage.getItem(VIEW_KEY) === "scan" ? "scan" : "mine";
-    } catch {
-      return "mine";
-    }
-  });
-  const pickView = (v: "mine" | "scan") => {
-    setView(v);
-    try {
-      window.localStorage.setItem(VIEW_KEY, v);
-    } catch {
-      // not kept: My trades next time
-    }
-  };
   // Bumped after a scan, so the watchlist reads its coins again.
   const [coinsVersion, setCoinsVersion] = useState(0);
   const review = useRef<HTMLDialogElement>(null);
@@ -875,7 +860,6 @@ export default function PotPage({
     );
   };
   const scan = () => {
-    pickView("scan");
     setScanning(true);
     setSaid(null);
     setProgress(null);
@@ -1015,31 +999,6 @@ export default function PotPage({
   return (
     <main className={`wrap dcb pot${chatOpen ? " has-chat" : ""}`}>
       <div className="dcb-main">
-        {putIn > 0 && (
-          <nav className="pot-views" aria-label="Trade page">
-            <div className="track" role="tablist" aria-label="Trade page">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={view === "mine"}
-                onClick={() => pickView("mine")}
-              >
-                <CoinsIcon />
-                My trades
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={view === "scan"}
-                onClick={() => pickView("scan")}
-              >
-                <BoltIcon />
-                Market scan
-                {pot.proposals.length > 0 && <span className="acc-n">{pot.proposals.length}</span>}
-              </button>
-            </div>
-          </nav>
-        )}
         {putIn > 0 && view === "scan" && (
           <div className="acc-top pot-scan-top">
             <p className="acc-sub num">
