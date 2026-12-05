@@ -223,7 +223,7 @@ describe("side panel", () => {
 });
 
 describe("Trade page", () => {
-  it("opens Weekly DCA first, Trades by its own link, and keeps Trade lit in the side panel", async () => {
+  it("opens Weekly DCA first, Trades and Market scan by their own links, and keeps Trade lit", async () => {
     window.location.hash = "#/trade";
     serve({ ...basics, "GET /portfolio": () => [200, portfolio] });
     render(<App />);
@@ -241,6 +241,16 @@ describe("Trade page", () => {
     window.location.hash = "#/trades";
     fireEvent(window, new HashChangeEvent("hashchange"));
     await waitFor(() => expect(tab("Trades").getAttribute("aria-current")).toBe("page"));
+    expect(within(nav).getByRole("link", { name: "Trade" }).getAttribute("aria-current")).toBe(
+      "page",
+    );
+
+    // Market scan is the third tab, beside Trades: one row, no second row (decision 105).
+    expect(tab("Market scan").getAttribute("href")).toBe("#/scan");
+    window.location.hash = "#/scan";
+    fireEvent(window, new HashChangeEvent("hashchange"));
+    await waitFor(() => expect(tab("Market scan").getAttribute("aria-current")).toBe("page"));
+    expect(screen.queryByRole("tab", { name: /My trades/ })).toBeNull();
     expect(within(nav).getByRole("link", { name: "Trade" }).getAttribute("aria-current")).toBe(
       "page",
     );

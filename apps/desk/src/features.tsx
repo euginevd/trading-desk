@@ -44,7 +44,7 @@ export const FEATURES: FeatureInfo[] = [
   {
     id: "trade",
     name: "Trade",
-    what: "Weekly DCA (the DCA book) and Trades (the Trading account)",
+    what: "Weekly DCA (the DCA book), Trades (the Trading account) and its Market scan",
     startsOn: true,
     keeps: "Open trades keep their stops and targets; DCA limits stay open",
   },

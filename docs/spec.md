@@ -32,7 +32,7 @@ Template defaults: GitHub Actions, the pre-push scan and the PR security checks.
 
 6. Two apps in one `docker compose` (decisions 4 and 14):
    - `api`: Python. It reads Binance and the Ledger, asks Claude, places orders and runs the bots and agents, keeping SQLite and the audit log in `local/`; only it holds a key.
-   - `desk`: React, Vite and TypeScript: Dashboard, Portfolio, Journal, Trade (Weekly DCA, Trades), Risk, Bots (Swing, Grid), Profile (with My agents) and Settings (switches: decision 85).
+   - `desk`: React, Vite and TypeScript: Dashboard, Portfolio, Journal, Trade (Weekly DCA, Trades, Market scan), Risk, Bots (Swing, Grid), Profile (with My agents) and Settings (switches: decision 85).
    - Keys come from `.env`, put there by the owner (decision 2).
 
 ## Done when

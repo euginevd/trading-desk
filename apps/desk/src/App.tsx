@@ -58,7 +58,8 @@ type Page =
   | "bots"
   | "settings"
   | "dca-book"
-  | "trades";
+  | "trades"
+  | "scan";
 // A page that can be switched off loads its code only when it opens (decision 85).
 const Journal = lazy(() => import("./Journal"));
 const BotsHome = lazy(() => import("./BotsHome"));
@@ -104,6 +105,7 @@ const FEATURE_OF: Record<Page, FeatureId> = {
   settings: "settings",
   "dca-book": "trade",
   trades: "trade",
+  scan: "trade",
   backtest: "backtest",
 };
 const TICK_MS = 30_000;
@@ -129,7 +131,7 @@ const PAGES: { page: Page; hash: string; name: string; Icon: () => React.JSX.Ele
   { page: "dashboard", hash: "#/", name: "Dashboard", Icon: DashboardIcon },
   { page: "portfolio", hash: "#/portfolio", name: "Portfolio", Icon: PortfolioIcon },
   { page: "journal", hash: "#/journal", name: "Journal", Icon: JournalIcon },
-  // Trade: Weekly DCA (first) and Trades, the owner's two ways of buying (5 Dec 2026).
+  // Trade: Weekly DCA (first), Trades and Market scan, the owner's two ways of buying (5 Dec 2026).
   { page: "trade", hash: "#/trade", name: "Trade", Icon: TradeIcon },
   { page: "backtest", hash: "#/backtest", name: "Backtest", Icon: BacktestIcon },
   { page: "risk", hash: "#/risk", name: "Risk", Icon: RiskIcon },
@@ -164,6 +166,7 @@ function pageFromHash(): Page {
   if (hash in OLD_BOT_LINKS) return "bots";
   if (hash === "#/dca-book") return "dca-book"; // Trade › Weekly DCA, with the book's options
   if (hash === "#/trades") return "trades"; // Trade › Trades, the Trading account
+  if (hash === "#/scan") return "scan"; // Trade › Market scan, the Trading account's scan
   const found = [...PAGES, PROFILE_PAGE, SETTINGS_PAGE].find((p) => p.hash === hash);
   return found?.page ?? "dashboard";
 }
@@ -402,7 +405,8 @@ export default function App() {
         href={hash}
         aria-current={
           current === target ||
-          (target === "trade" && (current === "dca-book" || current === "trades"))
+          (target === "trade" &&
+            (current === "dca-book" || current === "trades" || current === "scan"))
             ? "page"
             : undefined
         }
@@ -611,9 +615,12 @@ export default function App() {
                 <main className="wrap" aria-busy="true">
                   <p className="muted">Loading…</p>
                 </main>
-              ) : current === "trade" || current === "dca-book" || current === "trades" ? (
+              ) : current === "trade" ||
+                current === "dca-book" ||
+                current === "trades" ||
+                current === "scan" ? (
                 <TradeHome
-                  tab={current === "trades" ? "trades" : "dca"}
+                  tab={current === "trades" || current === "scan" ? current : "dca"}
                   tradingOn={settings ? settings.tradingOn : null}
                   fear={fear}
                   global={global}

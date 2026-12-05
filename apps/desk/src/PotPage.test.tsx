@@ -356,11 +356,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-// The Market scan tab holds the proposals, Scan now and the market (owner, 21 Nov 2026).
-async function scanTab(): Promise<void> {
-  fireEvent.click(await screen.findByRole("tab", { name: /Market scan/ }));
-}
-
 // A trade's panel: its position's row, then Orders, then Open on the buy.
 async function openTrade(): Promise<void> {
   const positions = await screen.findByRole("table", { name: "Positions" });
@@ -407,8 +402,7 @@ describe("the trading pot", () => {
 
   it("places a proposal after its review", async () => {
     const fetch = serve(pot());
-    render(<PotPage />);
-    await scanTab();
+    render(<PotPage view="scan" />);
     const card = await screen.findByRole("article", { name: "Proposal: SUI, trend pullback" });
     fireEvent.click(within(card).getByRole("button", { name: "Review" }));
     const list = screen.getByRole("list", { name: "The trade's orders" });
@@ -448,8 +442,7 @@ describe("the trading pot", () => {
           })
         : real(url, init),
     );
-    render(<PotPage />);
-    await scanTab();
+    render(<PotPage view="scan" />);
     const card = await screen.findByRole("article", { name: "Proposal: SUI, trend pullback" });
     fireEvent.click(within(card).getByRole("button", { name: "Review" }));
     fireEvent.click(screen.getByRole("radio", { name: /^Market now/ }));
@@ -477,8 +470,7 @@ describe("the trading pot", () => {
 
   it("holds a trade that breaks a Profile rule until it's placed anyway", async () => {
     const fetch = serve(pot(), true);
-    render(<PotPage />);
-    await scanTab();
+    render(<PotPage view="scan" />);
     const card = await screen.findByRole("article", { name: "Proposal: SUI, trend pullback" });
     fireEvent.click(within(card).getByRole("button", { name: "Review" }));
     fireEvent.click(screen.getByRole("button", { name: "Place the trade" }));
@@ -550,8 +542,7 @@ describe("the trading pot", () => {
 
   it("scans when asked", async () => {
     const fetch = serve(pot({ proposals: [], trades: [] }));
-    render(<PotPage />);
-    await scanTab();
+    render(<PotPage view="scan" />);
     fireEvent.click(await screen.findByRole("button", { name: "Scan now" }));
     await waitFor(() => expect(sent(fetch, "/pot/scan")).toHaveLength(1));
     // The api takes changes only as JSON: a scan with nothing to say still sends {}.
@@ -562,8 +553,7 @@ describe("the trading pot", () => {
 
   it("shows the market on the scan tab: the regime and what would turn it", async () => {
     serve(pot());
-    render(<PotPage />);
-    await scanTab();
+    render(<PotPage view="scan" />);
     const main = document.querySelector("main") as HTMLElement;
     await waitFor(() => expect(main.textContent).toContain("Regime"));
     expect(main.textContent).toContain("Neutral");
@@ -592,8 +582,7 @@ describe("the trading pot", () => {
           : base(url, init),
       ),
     );
-    render(<PotPage />);
-    await scanTab();
+    render(<PotPage view="scan" />);
     fireEvent.click(await screen.findByRole("button", { name: "Scan now" }));
     const panel = await screen.findByRole("region", { name: "Scan steps" });
     expect(within(panel).getByRole("status").textContent).toBe(
