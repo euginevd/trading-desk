@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import DcaBookPage from "./DcaBookPage";
 import DcaOrderDrawer, { since } from "./DcaOrderDrawer";
 import DcaWidget from "./DcaWidget";
+import { DisplayCurrency } from "./money";
 import { toCsv } from "./dcaFormat";
 import type { DcaBook, DcaOrder, DcaWeekPlan, FundsPlan } from "./types";
 
@@ -363,6 +364,22 @@ describe("DCA widget", () => {
 });
 
 describe("DCA book page", () => {
+  it("shows value against what's put in, and P&L in money and per cent, in the header's currency", async () => {
+    serve(book());
+    render(
+      <DisplayCurrency.Provider value={{ currency: "AUD", rates: { AUD: "2" } }}>
+        <DcaBookPage />
+      </DisplayCurrency.Provider>,
+    );
+    const value = (await screen.findByText("DCA value")).parentElement as HTMLElement;
+    expect(value.textContent).toContain("A$40"); // 20.16 US$ at 2 A$ a dollar
+    expect(value.textContent).toContain("of A$40 put in · week 2 of 156");
+    const pnl = screen.getByText("P&L").parentElement as HTMLElement;
+    expect(pnl.textContent).toContain("+A$1");
+    expect(pnl.textContent).toContain("+1.56%");
+    expect(pnl.textContent).toContain("fees A$0.04");
+  });
+
   it("shows the positions with their lifelong IDs and every order", async () => {
     serve(book());
     render(<DcaBookPage />);

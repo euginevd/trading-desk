@@ -1,7 +1,15 @@
 // The DCA book (TODO 11): five lifelong positions, one per coin, fed only by orders placed from
 // the desk. A sentence, three years as weekly ticks, this week's planner, the positions and
 // every order. A trim sells a slice and its buy-back is linked to it; tax parcels stay on Tax.
-import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  Fragment,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import {
   ApiError,
   cancelDcaOrder,
@@ -26,11 +34,12 @@ import TakeProfitPanel from "./TakeProfitPanel";
 import DcaChat from "./DcaChat";
 import PositionDrawer from "./DcaPosition";
 import { Live } from "./Figures";
+import { DisplayCurrency, money } from "./money";
 import { FoldHead, useFold } from "./Fold";
 import DcaFunds from "./DcaFunds";
 import DcaOrderDrawer from "./DcaOrderDrawer";
 import DcaOrders, { CancelDialog } from "./DcaOrders";
-import { dollars, STATUS, isOpen, qty, signed, two, wholeDollars, roundPrice } from "./dcaFormat";
+import { STATUS, isOpen, qty, signed, two, wholeDollars, roundPrice } from "./dcaFormat";
 import type {
   DcaBook,
   DcaOdds,
@@ -702,6 +711,7 @@ function OpenOrders({
 }
 
 export default function DcaBookPage() {
+  const shown = useContext(DisplayCurrency);
   const [book, setBook] = useState<DcaBook | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
@@ -865,6 +875,7 @@ export default function DcaBookPage() {
     ? `${limitsNow.length} ${limitsNow.length === 1 ? "limit" : "limits"}${closestAway !== undefined ? `, closest ${closestAway.toFixed(1)}% away` : ""}`
     : "none waiting";
   const pnl = Number(t.pnl);
+  const cash = money(shown.currency, shown.rates);
 
   return (
     <main className={`wrap dcb${chatOpen ? " has-chat" : ""}`}>
@@ -873,36 +884,34 @@ export default function DcaBookPage() {
             buy and the plan's edit live on the Plan panel; adding to or taking from a coin is
             in its row. */}
         <h1 className="visually-hidden">DCA book</h1>
+        {/* Three tiles in the header's currency (owner, 17 Dec 2026): the book's value against
+            what's been put in, P&L in money and per cent, and what waits in open limits. */}
         <dl className="dcb-figs num">
           <div>
-            <dt>Put in</dt>
-            <dd>{wholeDollars(t.added)}</dd>
-            {p && (
-              <small>
-                week {p.week} of {p.weeks}
-              </small>
-            )}
-          </div>
-          <div>
-            <dt>Value</dt>
+            <dt>DCA value</dt>
             <dd>
-              <Live value={t.value}>{wholeDollars(t.value)}</Live>
+              <Live value={t.value}>{cash.whole(t.value)}</Live>
             </dd>
-            <small>{book.priceError ? "prices missing" : "live from Binance"}</small>
+            <small>
+              of {cash.whole(t.added)} put in
+              {p ? ` · week ${p.week} of ${p.weeks}` : ""}
+              {book.priceError ? " · prices missing" : ""}
+            </small>
           </div>
           <div>
             <dt>P&amp;L</dt>
             <dd className={`dcb-pnl ${pnl > 0 ? "is-up" : pnl < 0 ? "is-down" : ""}`}>
-              <Live value={t.pnl}>{wholeDollars(t.pnl, true)}</Live>
+              <Live value={t.pnl}>{cash.whole(t.pnl, true)}</Live>
+              {t.pnlPct !== null && <span className="dcb-pct"> {signed(t.pnlPct)}%</span>}
             </dd>
             <small>
-              {t.pnlPct !== null ? `${signed(t.pnlPct)}% · ` : ""}fees {dollars(t.fees)}
-              {Number(t.realised) ? ` · ${wholeDollars(t.realised, true)} realised` : ""}
+              fees {cash.full(t.fees)}
+              {Number(t.realised) ? ` · ${cash.whole(t.realised, true)} realised` : ""}
             </small>
           </div>
           <div>
             <dt>Open limits</dt>
-            <dd className={openTotal > 0 ? "dcb-open" : ""}>{wholeDollars(openTotal)}</dd>
+            <dd className={openTotal > 0 ? "dcb-open" : ""}>{cash.whole(String(openTotal))}</dd>
             <small>{openWords}</small>
           </div>
         </dl>
