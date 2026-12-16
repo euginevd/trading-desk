@@ -4,7 +4,7 @@ The agreed features, by app and audience; the agent adds a row when you approve 
 
 | App | For | Link |
 |---|---|---|
-| [`desk`](#desk) | The owner | http://127.0.0.1:5180 in Docker (`DESK_PORT`), 5173 with `npm run dev` |
+| [`desk`](#desk) | The owner | http://127.0.0.1:5180 or http://tradedesk.localhost:5180 in Docker (`DESK_PORT`, `DESK_NAME`), 5173 with `npm run dev` |
 | [`api`](#api) | The `desk` app | Behind the desk at `/api` in Docker; http://127.0.0.1:8000 with `uv run` |
 
 ## `desk`

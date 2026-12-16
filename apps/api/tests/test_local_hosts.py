@@ -26,3 +26,23 @@ def test_the_service_name_reaches_only_the_judge(monkeypatch: pytest.MonkeyPatch
     finally:
         monkeypatch.delenv("DESK_HOSTS")
         importlib.reload(local)
+
+
+def test_a_localhost_name_and_port_80(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv(
+        "DESK_ORIGINS",
+        "http://tradedesk.localhost:80,http://desk.localhost:5180,"
+        "http://localhost.evil.example:80,http://evil.example:80,https://x.localhost:80",
+    )
+    again = importlib.reload(local)
+    try:
+        page = {"host": "tradedesk.localhost", "origin": "http://tradedesk.localhost"} | JSON
+        assert again.allowed("POST", page, "/settings") is None  # port 80 is sent bare
+        page = {"host": "desk.localhost:5180", "origin": "http://desk.localhost:5180"} | JSON
+        assert again.allowed("POST", page, "/settings") is None
+        for name in ("localhost.evil.example", "evil.example", "x.localhost"):
+            other = {"host": name, "origin": f"http://{name}"} | JSON
+            assert again.allowed("POST", other, "/settings") is not None
+    finally:
+        monkeypatch.delenv("DESK_ORIGINS")
+        importlib.reload(local)

@@ -38,11 +38,27 @@ AGENT_SECONDS = 15
 MAX_BODY = 512_000
 # The desk's own pages, and the api itself. Anything else is refused, so a web page open in
 # another tab can't reach the api (cross-site requests) or rename itself to it (DNS rebinding).
-ORIGINS = {"http://127.0.0.1:5173", "http://localhost:5173"} | {
-    o.strip().rstrip("/")
-    for o in os.environ.get("DESK_ORIGINS", "").split(",")
-    if o.strip().startswith(("http://127.0.0.1:", "http://localhost:"))  # local pages only
-}
+# A name may be 127.0.0.1, localhost or one under .localhost (DESK_NAME), which browsers send to
+# this machine alone (RFC 6761): no other server can answer for it, so rebinding gains nothing.
+
+
+def local_origin(origin: str) -> set[str]:
+    """The origin as browsers send it, or nothing if it isn't a local page. Port 80 is sent
+    without its number, so both forms are kept."""
+    o = origin.strip().rstrip("/")
+    if not o.startswith("http://"):
+        return set()
+    name, _, port = o.removeprefix("http://").partition(":")
+    if not port.isdigit() or not (
+        name in {"127.0.0.1", "localhost"} or name.endswith(".localhost")
+    ):
+        return set()
+    return {o, f"http://{name}"} if port == "80" else {o}
+
+
+ORIGINS = {"http://127.0.0.1:5173", "http://localhost:5173"}.union(
+    *(local_origin(o) for o in os.environ.get("DESK_ORIGINS", "").split(","))
+)
 HOSTS = {f"127.0.0.1:{PORT}", f"localhost:{PORT}"} | {o.split("://", 1)[1] for o in ORIGINS}
 # DESK_HOSTS: the paper bot (apps/backtest) may call the api by its compose service name, and
 # only to ask trading-agent about a setup: that route sizes and places nothing. No other name
