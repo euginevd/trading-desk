@@ -464,7 +464,7 @@ describe("DCA book page", () => {
     render(<DcaBookPage />);
     expect(screen.queryByRole("button", { name: "Plan this week's orders" })).toBeNull();
     fireEvent.click(await screen.findByRole("button", { name: "Buy this week" }));
-    expect(screen.getByRole("heading", { name: "Weekly DCA" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "This week's buy" })).toBeTruthy();
     expect(screen.getByRole("textbox", { name: "Amount in USDC" })).toHaveProperty("value", "70");
     fireEvent.click(screen.getByRole("button", { name: "Plan it" }));
     expect(await screen.findByText("Most to BTC, near last week's low.")).toBeTruthy();

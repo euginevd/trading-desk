@@ -1180,7 +1180,7 @@ export interface TelegramSettings {
 
 // The DCA book (TODO 11): five lifelong positions fed only by orders placed from the desk.
 export type DcaSource =
-  "weekly" | "named" | "close-out" | "trim" | "buy-back" | "desk" | "imported";
+  "weekly" | "named" | "close-out" | "trim" | "buy-back" | "desk" | "imported" | "moved";
 export interface DcaPlan {
   start: string;
   weeks: number;

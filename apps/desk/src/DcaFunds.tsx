@@ -216,7 +216,9 @@ export default function DcaFunds({
   return (
     <section className="dcf" aria-labelledby="dcf-title">
       <div className="dcf-head">
-        <h2 id="dcf-title">{weekly ? "Weekly DCA" : selling ? "Remove funds" : "Add funds"}</h2>
+        <h2 id="dcf-title">
+          {weekly ? "This week's buy" : selling ? "Remove funds" : "Add funds"}
+        </h2>
         <div className="dcb-seg" role="group" aria-label="Add or remove" hidden={Boolean(weekly)}>
           {(["add", "remove"] as const).map((s) => (
             <button

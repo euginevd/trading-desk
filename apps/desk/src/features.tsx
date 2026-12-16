@@ -12,6 +12,7 @@ export type FeatureId =
   | "portfolio"
   | "journal"
   | "trade"
+  | "trades"
   | "backtest"
   | "risk"
   | "tax"
@@ -43,10 +44,19 @@ export const FEATURES: FeatureInfo[] = [
   { id: "journal", name: "Journal", what: "Your trades with tags and notes", startsOn: true },
   {
     id: "trade",
-    name: "Trade",
-    what: "Weekly DCA (the DCA book), Trades (the Trading account) and its Market scan",
+    name: "Accumulate",
+    what: "The DCA book: positions, the monthly goal and orders",
     startsOn: true,
     keeps: "Open trades keep their stops and targets; DCA limits stay open",
+  },
+  {
+    // One book (decision 108): with the Trading account merged into the DCA book, Trade shows
+    // Weekly DCA alone. Off hides the Trades and Market scan tabs; nothing is cancelled.
+    id: "trades",
+    name: "Trades and Market scan",
+    what: "The Trading account and its scan, as tabs on the Trade page",
+    startsOn: true,
+    keeps: "Its trades moved into the DCA book stay there",
   },
   {
     id: "backtest",

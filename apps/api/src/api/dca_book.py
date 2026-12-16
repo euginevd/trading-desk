@@ -996,19 +996,23 @@ class DcaBook:
 
     # Check against Binance: every order tagged DCA- on Binance, against the book.
 
-    def _theirs(self, coins: list[str]) -> dict[str, dict[str, Any]]:
+    def _theirs(
+        self, coins: list[str], mine: frozenset[str] = frozenset()
+    ) -> dict[str, dict[str, Any]]:
+        """The book's orders on Binance: tagged DCA-, and those moved in from the Trading
+        account (TRD-…, decision 108) that the book holds; that account's others stay out."""
         found: dict[str, dict[str, Any]] = {}
         for coin in coins:
             for order in self._binance.all_orders(f"{coin}{QUOTE}"):
                 tag = str(order.get("clientOrderId", ""))
-                if tag.startswith(TAG):
+                if tag.startswith(TAG) or tag in mine:
                     found[tag] = order | {"coin": coin}
         return found
 
     def _both(self) -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, Any]]]:
         rows = {str(r["client_id"]): r for r in self._store.dca_orders() if not _never_placed(r)}
         coins = list(dict.fromkeys([*self.coins(), *(r["coin"] for r in rows.values())]))
-        return rows, self._theirs(coins)
+        return rows, self._theirs(coins, frozenset(rows))
 
     def check(self) -> dict[str, Any]:
         rows, theirs = self._both()

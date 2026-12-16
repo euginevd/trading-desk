@@ -131,8 +131,9 @@ const PAGES: { page: Page; hash: string; name: string; Icon: () => React.JSX.Ele
   { page: "dashboard", hash: "#/", name: "Dashboard", Icon: DashboardIcon },
   { page: "portfolio", hash: "#/portfolio", name: "Portfolio", Icon: PortfolioIcon },
   { page: "journal", hash: "#/journal", name: "Journal", Icon: JournalIcon },
-  // Trade: Weekly DCA (first), Trades and Market scan, the owner's two ways of buying (5 Dec 2026).
-  { page: "trade", hash: "#/trade", name: "Trade", Icon: TradeIcon },
+  // Accumulate (owner, 17 Dec 2026): the DCA book, with Trades and Market scan as tabs while
+  // their switch is on (decision 108). The page keeps its #/trade link.
+  { page: "trade", hash: "#/trade", name: "Accumulate", Icon: TradeIcon },
   { page: "backtest", hash: "#/backtest", name: "Backtest", Icon: BacktestIcon },
   { page: "risk", hash: "#/risk", name: "Risk", Icon: RiskIcon },
   { page: "tax", hash: "#/tax", name: "Tax", Icon: TaxIcon },

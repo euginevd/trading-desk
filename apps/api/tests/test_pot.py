@@ -1348,3 +1348,34 @@ def test_add_funds_to_a_ladder_counts_no_risk_and_no_second_trade(pot: Pot) -> N
     again = pot.ladder_preview({"coin": "SOL", "total": "20", "position": ref})
     assert again["warnings"] == []
     assert pot.open_risk() == ZERO
+
+
+def test_the_trading_account_merges_into_the_dca_book_once(pot: Pot, desk: Trading) -> None:
+    from api.dca_book import DcaBook  # noqa: PLC0415 - this test alone
+    from api.pot_merge import merge  # noqa: PLC0415
+
+    held = opened(pot)  # filled, its OCO exit live on Binance
+    with pytest.raises(Refused, match="exits first"):
+        merge(desk)
+    store = desk.parts()[1]
+    for order in store.pot_orders():  # as if the owner cancelled the exits and held it
+        if order["role"] == "exit":
+            store.set_pot_status("pot_orders", order["ref"], "cancelled", 0)
+    waiting = pot.place(
+        {"coin": "ETH", "entry": "3200", "stop": "3100", "target": "3500", "setup": "Pullback"}
+    )
+    done = merge(desk)
+    assert done["done"]
+    assert done["orders"] == 2  # the filled entry and the waiting one
+    rows = {r["client_id"]: r for r in store.dca_orders()}
+    bought = rows[f"{held['ref']}-E"]
+    assert (bought["source"], bought["status"], bought["link"]) == ("moved", "filled", held["ref"])
+    assert bought["ref"].startswith("DCA-SOL-26W45-9")
+    assert rows[f"{waiting['ref']}-E"]["status"] == "open"  # still on Binance, the book's now
+    book = DcaBook(desk)
+    sol = next(p for p in book.view()["positions"] if p["coin"] == "SOL")
+    assert Decimal(sol["qty"]) == Decimal("0.05")
+    assert book.check()["onlyBook"] == []  # Binance finds the moved orders by their TRD- ids
+    assert {t["status"] for t in store.pot_trades()} == {"moved"}
+    assert pot.cash() == 0  # the account holds back nothing from the DCA book
+    assert not merge(desk)["done"]  # once only
