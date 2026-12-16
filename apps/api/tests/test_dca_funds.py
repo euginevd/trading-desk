@@ -164,3 +164,19 @@ def test_the_books_chat_checks_everycheck_action(book: DcaBook) -> None:
     assert gone["type"] == "cancel"
     ghost = cancel | {"ref": "DCA-BTC-26W45-9"}
     assert funds.check_action(ghost, facts, opened) is None  # not open
+
+
+def test_buys_split_into_round_amounts_that_add_up() -> None:
+    def split(amount: str, *shares: str) -> list[Decimal]:
+        rows = {str(i): {"usdc": Decimal(s)} for i, s in enumerate(shares)}
+        Funds._fit(rows, Decimal(amount), "buy", [])  # noqa: SLF001  # pyright: ignore[reportPrivateUsage]
+        return [r["usdc"] for r in rows.values()]
+
+    got = split("850", "40", "20", "20", "10", "10")  # the plan's shares, any scale
+    assert sum(got) == 850
+    assert all(x % 5 == 0 for x in got)
+    got = split("33", "1", "1", "1")  # not a multiple of 5: whole dollars
+    assert sum(got) == 33
+    assert all(x % 1 == 0 for x in got)
+    got = split("25.5", "1", "1")  # cents, as before
+    assert sum(got) == Decimal("25.5")

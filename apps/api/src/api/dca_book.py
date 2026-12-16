@@ -1200,8 +1200,9 @@ class DcaBook:
             "leftAud": plain(round(left, 2)) if left is not None else None,
             "daysLeft": days_left,
             "weeksLeft": weeks_left,
-            # A week's buy, in the quote at today's rate, that reaches the goal by month end.
-            "weekNeeds": plain(round(left / weeks_left / rate, 2))
+            # A week's buy, in the quote at today's rate, that reaches the goal by month end:
+            # rounded up to the next 10, so a round amount still gets there.
+            "weekNeeds": plain(Decimal(math.ceil(left / weeks_left / rate / 10) * 10))
             if left is not None and left > ZERO and rate > ZERO
             else None,
         }

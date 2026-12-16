@@ -118,7 +118,9 @@ export function PlanPanel({
               {met
                 ? `goal reached ✓${invested > goal ? ` · +${aud(invested - goal)} over` : ""}`
                 : `${aud(left)} to go in ${days} ${days === 1 ? "day" : "days"}${
-                    m && m.weeksLeft > 0 ? `, about ${aud(left / m.weeksLeft)} a week` : ""
+                    m && m.weeksLeft > 0
+                      ? `, about ${aud(Math.ceil(left / m.weeksLeft / 10) * 10)} a week`
+                      : ""
                   }`}
             </span>
           </div>

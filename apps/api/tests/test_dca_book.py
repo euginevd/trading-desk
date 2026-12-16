@@ -524,7 +524,9 @@ def test_the_month_counts_this_months_buys_in_aud_against_the_goal(book: DcaBook
     assert month["weeksLeft"] == 4
     left = Decimal(5000) - Decimal(month["investedAud"])
     assert Decimal(month["leftAud"]) == left
-    assert Decimal(month["weekNeeds"]) == round(left / 4 / Decimal("1.5"), 2)
+    needs = Decimal(month["weekNeeds"])  # rounded up to the next 10
+    assert needs % 10 == 0
+    assert needs - 10 < left / 4 / Decimal("1.5") <= needs
     book.set_plan(PLAN)  # a save without the field keeps the goal
     assert book.view()["month"]["goalAud"] == "5000"
     with pytest.raises(Refused, match="monthly goal"):
