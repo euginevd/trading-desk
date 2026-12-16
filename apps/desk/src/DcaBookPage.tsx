@@ -965,6 +965,8 @@ export default function DcaBookPage() {
         </dl>
         <PlanPanel
           book={book}
+          cash={cash}
+          audPerUsd={Number(shown.rates?.AUD ?? book.rate)}
           actions={
             <>
               <button

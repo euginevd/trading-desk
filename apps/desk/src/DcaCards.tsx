@@ -3,6 +3,7 @@
 // small (the cards are gone, 21 Nov 2026: the table carries the strip as its Limits column).
 import type { ReactNode } from "react";
 import { isOpen, roundPrice, wholeDollars } from "./dcaFormat";
+import type { Money } from "./money";
 import type { DcaBook, DcaPosition } from "./types";
 
 // A colour per coin, for the Mix and a card's top edge; others take the palette in order.
@@ -65,11 +66,20 @@ export function WeekBar({ book, coin }: { book: DcaBook; coin: string }) {
 }
 
 // The Plan as the month against the monthly goal (owner, 17 Dec 2026): invested this month in
-// A$ at each buy's own rate, one bar, and what's left over the days left. The goal is set in A$,
-// so the line stays in A$ whatever the header shows. Buy this week and Edit on the right.
-const aud = (v: string | number) => `A$${Math.round(Number(v)).toLocaleString("en-AU")}`;
-
-export function PlanPanel({ book, actions }: { book: DcaBook; actions?: ReactNode }) {
+// A$ at each buy's own rate, one bar, and what's left over the days left. The goal is set in A$
+// and shown in the header's currency through today's A$ rate. Buy this week and Edit on the right.
+export function PlanPanel({
+  book,
+  actions,
+  cash,
+  audPerUsd,
+}: {
+  book: DcaBook;
+  actions?: ReactNode;
+  cash: Money;
+  audPerUsd: number; // A$ per US$, the rate the header uses
+}) {
+  const aud = (v: string | number) => cash.whole(Number(v) / (audPerUsd || 1));
   const m = book.month;
   const goal = m?.goalAud ? Number(m.goalAud) : 0;
   const invested = m ? Number(m.investedAud) : 0;
