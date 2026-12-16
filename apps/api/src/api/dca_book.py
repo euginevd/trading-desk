@@ -1100,8 +1100,11 @@ class DcaBook:
         totals = self._totals(held, prices)
         now = self._now()
         key, friday = week_of(now)
+        free = self.free_for_dca()
         return {
             "quote": QUOTE,
+            # Free USDC the DCA may spend (not the Trading account's); None if Binance can't say.
+            "free": plain(round(free, 2)) if free is not None else None,
             "rate": plain(rate),
             "plan": plan,
             "positions": views,

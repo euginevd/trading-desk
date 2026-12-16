@@ -885,7 +885,8 @@ export default function DcaBookPage() {
             in its row. */}
         <h1 className="visually-hidden">DCA book</h1>
         {/* Three tiles in the header's currency (owner, 17 Dec 2026): the book's value against
-            what's been put in, P&L in money and per cent, and what waits in open limits. */}
+            what's been put in, P&L in money and per cent, and the money free to spend beside
+            what waits in limit orders. */}
         <dl className="dcb-figs num">
           <div>
             <dt>DCA value</dt>
@@ -910,9 +911,14 @@ export default function DcaBookPage() {
             </small>
           </div>
           <div>
-            <dt>Open limits</dt>
-            <dd className={openTotal > 0 ? "dcb-open" : ""}>{cash.whole(String(openTotal))}</dd>
-            <small>{openWords}</small>
+            <dt>Available funds</dt>
+            <dd>{book.free != null ? cash.whole(book.free) : "–"}</dd>
+            <small>
+              <span className={openTotal > 0 ? "dcb-open" : ""}>
+                {cash.whole(String(openTotal))}
+              </span>{" "}
+              in limit orders{limitsNow.length ? ` · ${openWords}` : ""}
+            </small>
           </div>
         </dl>
         <PlanPanel

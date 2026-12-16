@@ -1259,6 +1259,8 @@ export interface DcaBook {
   next: { key: string; start: number; closeOut: number };
   orders: DcaOrder[];
   priceError: string | null;
+  /** Free USDC the DCA may spend (not the Trading account's); null if Binance can't say. */
+  free?: string | null;
 }
 // This week against the plan, whichever button placed its buys (TODO 28).
 // The plan as a running total (decision 96): every plan week adds its amount (skipped weeks

@@ -153,6 +153,8 @@ def test_orders_fill_into_the_positions(book: DcaBook) -> None:
     assert view["week"]["key"] == "26W45"
     assert [o["status"] for o in view["week"]["orders"]] == ["filled", "filled"]
     assert view["progress"]["ticks"][-1]["state"] == "now"
+    assert view["free"] is not None  # the tile's available funds
+    assert Decimal(view["free"]) >= 0
 
 
 def test_the_book_refuses_what_the_plan_or_limits_dont_allow(book: DcaBook, desk: Trading) -> None:
