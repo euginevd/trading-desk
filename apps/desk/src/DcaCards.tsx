@@ -2,7 +2,6 @@
 // progress under it, and for the Positions table each coin's plan to date and its price strip in
 // small (the cards are gone, 21 Nov 2026: the table carries the strip as its Limits column).
 import type { ReactNode } from "react";
-import { type Money, money } from "./money";
 import { isOpen, roundPrice, wholeDollars } from "./dcaFormat";
 import type { DcaBook, DcaPosition } from "./types";
 
@@ -65,44 +64,56 @@ export function WeekBar({ book, coin }: { book: DcaBook; coin: string }) {
   );
 }
 
-// The Plan as one line (owner, 17 Dec 2026): the cards above carry what's bought and what's in
-// limits, so this says only where the plan stands: its week, what's due so far, what's still to
-// place by coin, and what needs a deposit; Buy this week and Edit on the right. In the header's
-// currency. (Decision 96's running total is unchanged.)
-export function PlanPanel({
-  book,
-  actions,
-  cash = money("USD", undefined),
-}: {
-  book: DcaBook;
-  actions?: ReactNode;
-  cash?: Money;
-}) {
-  const st = book.week.state;
-  const toPlace = Number(st.toPlace);
-  const deposit = Number(st.needsDeposit);
-  const short = Object.entries(st.toPlaceByCoin).filter(([, v]) => Number(v) >= 10);
-  const p = book.progress;
+// The Plan as the month against the monthly goal (owner, 17 Dec 2026): invested this month in
+// A$ at each buy's own rate, one bar, and what's left over the days left. The goal is set in A$,
+// so the line stays in A$ whatever the header shows. Buy this week and Edit on the right.
+const aud = (v: string | number) => `A$${Math.round(Number(v)).toLocaleString("en-AU")}`;
+
+export function PlanPanel({ book, actions }: { book: DcaBook; actions?: ReactNode }) {
+  const m = book.month;
+  const goal = m?.goalAud ? Number(m.goalAud) : 0;
+  const invested = m ? Number(m.investedAud) : 0;
+  const share = goal > 0 ? Math.min(100, (invested / goal) * 100) : 0;
+  const met = goal > 0 && invested >= goal;
+  const left = Number(m?.leftAud ?? 0);
+  const days = m?.daysLeft ?? 0;
   return (
     <section className="dcb-mixp dcb-planline" aria-label="Plan">
-      <p className="num">
-        <b>Plan</b>
-        {p && ` · week ${p.week} of ${p.weeks}`} · {cash.whole(st.planned)} due so far
-        {st.skipped ? (
-          " · this week is skipped"
-        ) : toPlace >= 10 ? (
-          <>
-            {" · "}
-            <b className="dcb-plan-due">{cash.whole(st.toPlace)} still to place</b>
-            {short.length > 0 && ` (${short.map(([c, v]) => `${c} ${cash.whole(v)}`).join(", ")})`}
-          </>
-        ) : (
-          " · on track, nothing to place"
+      <div className="dcb-goal">
+        <p className="num">
+          <b>{m?.label ?? "This month"}</b>
+          {goal > 0 ? (
+            <>
+              {" · "}
+              <b className="dcb-goal-fig">
+                {aud(invested)} of {aud(goal)}
+              </b>{" "}
+              invested
+            </>
+          ) : (
+            <> · {aud(invested)} invested · set a monthly goal under Edit</>
+          )}
+        </p>
+        {goal > 0 && (
+          <div className="dcb-goal-row num">
+            <span
+              className="dcb-goal-bar"
+              role="img"
+              aria-label={`${Math.round(share)}% of the monthly goal`}
+            >
+              <i className={met ? "is-met" : ""} style={{ width: `${share}%` }} />
+            </span>
+            <span className="dcb-goal-pct">{Math.round(share)}%</span>
+            <span className={met ? "up" : "dcb-plan-due"}>
+              {met
+                ? `goal reached ✓${invested > goal ? ` · +${aud(invested - goal)} over` : ""}`
+                : `${aud(left)} to go in ${days} ${days === 1 ? "day" : "days"}${
+                    m && m.weeksLeft > 0 ? `, about ${aud(left / m.weeksLeft)} a week` : ""
+                  }`}
+            </span>
+          </div>
         )}
-        {deposit > 0 && (
-          <span className="dcb-plan-due"> · {cash.whole(st.needsDeposit)} needs a deposit</span>
-        )}
-      </p>
+      </div>
       {actions && <span className="dcb-plan-actions">{actions}</span>}
     </section>
   );

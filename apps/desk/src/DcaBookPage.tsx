@@ -166,6 +166,18 @@ function PlanForm({
       )}
       <div className="dcb-planhead">
         <label>
+          Monthly goal (A$)
+          <input
+            type="number"
+            min="0"
+            step="100"
+            inputMode="decimal"
+            placeholder="5000"
+            value={draft.goalAud ?? ""}
+            onChange={(e) => setDraft({ ...draft, goalAud: e.target.value })}
+          />
+        </label>
+        <label>
           Starts
           <input
             type="date"
@@ -778,8 +790,13 @@ export default function DcaBookPage() {
   const [selling, setSelling] = useState<string | null>(null);
   const [adding, setAdding] = useState<string | null>(null);
   const [viewing, setViewing] = useState<{ ref: string; edit: boolean } | null>(null);
+  // Buy this week works towards the monthly goal (owner, 17 Dec 2026): what the month still
+  // needs over the weeks left; with no goal, the plan's weekly amount; the goal met, nothing.
+  const planWeekly = (book?.plan?.orders ?? []).reduce((sum, o) => sum + Number(o.spend), 0);
   const weeklyAmount = String(
-    (book?.plan?.orders ?? []).reduce((sum, o) => sum + Number(o.spend), 0) || "",
+    Math.round(Number(book?.month?.weekNeeds ?? 0)) ||
+      (book?.month?.goalAud ? 0 : planWeekly) ||
+      "",
   );
   const asked = new URLSearchParams(window.location.hash.split("?")[1] ?? "");
   const chatting = asked.has("chat");
@@ -948,14 +965,17 @@ export default function DcaBookPage() {
         </dl>
         <PlanPanel
           book={book}
-          cash={cash}
           actions={
             <>
               <button
                 type="button"
                 className="btn btn-small btn-accent"
                 disabled={!weeklyAmount}
-                title={`This week's ${weeklyAmount} ${book.quote}, split by your plan`}
+                title={
+                  book.month?.weekNeeds
+                    ? `${weeklyAmount} ${book.quote} this week keeps the monthly goal on track, split by your plan`
+                    : `This week's ${weeklyAmount} ${book.quote}, split by your plan`
+                }
                 onClick={() => setFunds(funds === "weekly" ? null : "weekly")}
               >
                 Buy this week
@@ -1030,7 +1050,7 @@ export default function DcaBookPage() {
                         <th className="r" aria-sort={ariaSort(sort, "pnl")}>
                           {sortButton(sort, setSort, "pnl", "P&L")}
                         </th>
-                        <th className="r">Avg buy → now</th>
+                        <th className="r">Price · avg buy</th>
                         <th>Limit orders</th>
                       </tr>
                     </thead>
@@ -1043,6 +1063,10 @@ export default function DcaBookPage() {
                             ? Number(pos.value) / Number(pos.qty)
                             : Number(pos.price ?? 0) || null;
                         const mine = book.orders.filter((o) => o.coin === pos.coin);
+                        // Filled buys only: cancelled orders bought nothing (owner, 17 Dec 2026).
+                        const buys = mine.filter(
+                          (o) => o.side === "buy" && Number(o.filledQty) > 0,
+                        ).length;
                         return (
                           <Fragment key={pos.coin}>
                             {/* The whole row opens the coin: the name's button is stretched over it
@@ -1063,9 +1087,7 @@ export default function DcaBookPage() {
                                     kind=""
                                     since={pos.since}
                                     extra={
-                                      mine.length
-                                        ? `${mine.length} ${mine.length === 1 ? "order" : "orders"}`
-                                        : undefined
+                                      buys ? `${buys} ${buys === 1 ? "buy" : "buys"}` : undefined
                                     }
                                   />
                                 </button>
@@ -1100,9 +1122,16 @@ export default function DcaBookPage() {
                                 )}
                               </td>
                               <td className="r">
-                                {Number(pos.qty) > 0 && pos.avgCost
-                                  ? `${cash.price(pos.avgCost)} → ${cash.price(nowPx)}`
-                                  : `— → ${cash.price(nowPx)}`}
+                                {/* Two lines, as before: the price now, then the average bought at. */}
+                                <span className="dcb-px">
+                                  <b>{cash.price(nowPx)}</b>
+                                  <small className="dcb-cell-note">
+                                    avg{" "}
+                                    {Number(pos.qty) > 0 && pos.avgCost
+                                      ? cash.price(pos.avgCost)
+                                      : "—"}
+                                  </small>
+                                </span>
                               </td>
                               <td>
                                 <LimitWords

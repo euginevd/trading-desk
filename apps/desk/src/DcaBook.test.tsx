@@ -365,7 +365,19 @@ describe("DCA widget", () => {
 
 describe("DCA book page", () => {
   it("shows value against what's put in, and P&L in money and per cent, in the header's currency", async () => {
-    serve({ ...book(), funds: { free: "125", locked: "30" } });
+    serve({
+      ...book(),
+      funds: { free: "125", locked: "30" },
+      month: {
+        label: "December",
+        investedAud: "1200",
+        goalAud: "5000",
+        leftAud: "3800",
+        daysLeft: 15,
+        weeksLeft: 3,
+        weekNeeds: "840",
+      },
+    });
     render(
       <DisplayCurrency.Provider value={{ currency: "AUD", rates: { AUD: "2" } }}>
         <DcaBookPage />
@@ -374,9 +386,11 @@ describe("DCA book page", () => {
     const value = (await screen.findByText("DCA value")).parentElement as HTMLElement;
     expect(value.textContent).toContain("A$40"); // 20.16 US$ at 2 A$ a dollar
     expect(value.textContent).toContain("of A$40 put in");
-    // The plan in one line, in the same currency.
+    // The month against the goal: A$ invested of the goal, a bar, and what's left.
     const plan = screen.getByRole("region", { name: "Plan" });
-    expect(plan.textContent).toMatch(/^Plan · week 2 of 156 · A\$\d[\d,]* due so far/);
+    expect(plan.textContent).toContain("December · A$1,200 of A$5,000 invested");
+    expect(plan.textContent).toContain("24%");
+    expect(plan.textContent).toContain("A$3,800 to go in 15 days, about A$1,267 a week");
     const pnl = screen.getByText("P&L", { selector: "dt" }).parentElement as HTMLElement;
     expect(pnl.textContent).toContain("+A$1");
     expect(pnl.textContent).toContain("+1.6%");
@@ -390,7 +404,7 @@ describe("DCA book page", () => {
       .getByRole("button", { name: /^ETH/ })
       .closest("tr") as HTMLElement;
     expect(eth.textContent).toContain("+1.6%");
-    expect(eth.textContent).toContain("A$3,545 → A$3,600");
+    expect(eth.textContent).toContain("A$3,600avg A$3,545");
     expect(eth.textContent).toContain("none waiting"); // BTC has a limit, so words, not a dash
     expect(eth.textContent).not.toContain("DCA ·");
     const total = within(positions)

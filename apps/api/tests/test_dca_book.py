@@ -506,3 +506,26 @@ def test_dca_take_profit_sells_as_trims_and_add_funds_places_limits(book: DcaBoo
     assert len(limits) == len(plan["rungs"])
     with pytest.raises(Refused, match="isn't in your DCA plan"):
         moves.add_preview({"coin": "DOGE", "total": "20"})
+
+
+def test_the_month_counts_this_months_buys_in_aud_against_the_goal(book: DcaBook) -> None:
+    month = book.view()["month"]
+    assert month["label"] == "November"
+    assert month["goalAud"] is None  # no goal set: nothing to measure against
+    assert month["weekNeeds"] is None
+    book.set_plan(PLAN | {"goalAud": "5000"})
+    placed = book.place({"coin": "BTC", "spend": "20", "kind": "market", "source": "named"})
+    assert placed["status"] == "filled"
+    month = book.view()["month"]
+    spent = Decimal(placed["filledQuote"])
+    assert Decimal(month["investedAud"]) == round(spent * Decimal("1.5"), 2)  # its own rate
+    assert month["goalAud"] == "5000"
+    assert month["daysLeft"] == 24  # 7 to 30 November, today included
+    assert month["weeksLeft"] == 4
+    left = Decimal(5000) - Decimal(month["investedAud"])
+    assert Decimal(month["leftAud"]) == left
+    assert Decimal(month["weekNeeds"]) == round(left / 4 / Decimal("1.5"), 2)
+    book.set_plan(PLAN)  # a save without the field keeps the goal
+    assert book.view()["month"]["goalAud"] == "5000"
+    with pytest.raises(Refused, match="monthly goal"):
+        book.set_plan(PLAN | {"goalAud": "-5"})

@@ -1185,6 +1185,19 @@ export interface DcaPlan {
   start: string;
   weeks: number;
   orders: { coin: string; spend: string; odds: number }[];
+  /** The monthly minimum in A$ the Plan line measures against. */
+  goalAud?: string;
+}
+/** This calendar month (Sydney) against the monthly goal; amounts in A$ but weekNeeds. */
+export interface DcaMonth {
+  label: string;
+  investedAud: string;
+  goalAud: string | null;
+  leftAud: string | null;
+  daysLeft: number;
+  weeksLeft: number;
+  /** A week's buy, in the quote, that reaches the goal by month end. */
+  weekNeeds: string | null;
 }
 export interface DcaOrder {
   ref: string;
@@ -1259,6 +1272,7 @@ export interface DcaBook {
   next: { key: string; start: number; closeOut: number };
   orders: DcaOrder[];
   priceError: string | null;
+  month?: DcaMonth;
   /** The account's USDC on Binance: free, and locked in open orders; null if unreadable. */
   funds?: { free: string; locked: string } | null;
 }
