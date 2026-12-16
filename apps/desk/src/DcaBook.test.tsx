@@ -365,7 +365,7 @@ describe("DCA widget", () => {
 
 describe("DCA book page", () => {
   it("shows value against what's put in, and P&L in money and per cent, in the header's currency", async () => {
-    serve({ ...book(), free: "125" });
+    serve({ ...book(), funds: { free: "125", locked: "30" } });
     render(
       <DisplayCurrency.Provider value={{ currency: "AUD", rates: { AUD: "2" } }}>
         <DcaBookPage />
@@ -380,7 +380,7 @@ describe("DCA book page", () => {
     expect(pnl.textContent).toContain("fees A$0.04");
     const funds = screen.getByText("Available funds").parentElement as HTMLElement;
     expect(funds.textContent).toContain("A$250"); // 125 US$ free
-    expect(funds.textContent).toMatch(/A\$\d+ in limit orders/);
+    expect(funds.textContent).toContain("A$60 in limit orders");
   });
 
   it("shows the positions with their lifelong IDs and every order", async () => {

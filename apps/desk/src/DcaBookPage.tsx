@@ -544,11 +544,6 @@ function OrderSheet({
 // ---------------------------------------------------------------- money per coin
 
 // What sits in open buy orders, for a coin or the whole book.
-const openOf = (book: DcaBook, coin?: string) =>
-  book.orders
-    .filter((o) => isOpen(o) && o.side === "buy" && (!coin || o.coin === coin))
-    .reduce((s, o) => s + Number(o.spend ?? 0), 0);
-
 // The chat and the positions' view are remembered per browser; storage may be blocked, then they start
 // closed.
 const CHAT_KEY = "desk.dcaBook.chat";
@@ -857,7 +852,6 @@ export default function DcaBookPage() {
 
   const t = book.totals;
   const p = book.progress;
-  const openTotal = openOf(book);
   // The open limits in a few words: how many, and how far the closest one is from its price.
   const limitsNow = book.orders.filter(
     (o) => isOpen(o) && o.side === "buy" && o.kind === "limit" && Number(o.price) > 0,
@@ -885,8 +879,8 @@ export default function DcaBookPage() {
             in its row. */}
         <h1 className="visually-hidden">DCA book</h1>
         {/* Three tiles in the header's currency (owner, 17 Dec 2026): the book's value against
-            what's been put in, P&L in money and per cent, and the money free to spend beside
-            what waits in limit orders. */}
+            what's been put in, P&L in money and per cent, and Binance's whole USDC balance free to
+            spend beside what's locked in limit orders. */}
         <dl className="dcb-figs num">
           <div>
             <dt>DCA value</dt>
@@ -912,12 +906,12 @@ export default function DcaBookPage() {
           </div>
           <div>
             <dt>Available funds</dt>
-            <dd>{book.free != null ? cash.whole(book.free) : "–"}</dd>
+            <dd>{book.funds ? cash.whole(book.funds.free) : "–"}</dd>
             <small>
-              <span className={openTotal > 0 ? "dcb-open" : ""}>
-                {cash.whole(String(openTotal))}
-              </span>{" "}
-              in limit orders{limitsNow.length ? ` · ${openWords}` : ""}
+              {book.funds
+                ? `${cash.whole(book.funds.locked)} in limit orders`
+                : "Binance unreadable"}
+              {limitsNow.length ? ` · ${openWords}` : ""}
             </small>
           </div>
         </dl>

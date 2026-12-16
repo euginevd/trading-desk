@@ -680,6 +680,17 @@ class DcaBook:
         ]
         return keys, [k for k in keys if k not in skipped]
 
+    def quote_funds(self) -> dict[str, str] | None:
+        """The account's USDC on Binance: free, and locked in open orders. None when Binance
+        can't be read."""
+        try:
+            row = next((b for b in self._binance.balances() if b["asset"] == QUOTE), None)
+        except BinanceError:
+            return None
+        free = Decimal(str(row["free"])) if row else ZERO
+        locked = Decimal(str(row.get("locked") or 0)) if row else ZERO
+        return {"free": plain(round(free, 2)), "locked": plain(round(locked, 2))}
+
     def free_for_dca(self) -> Decimal | None:
         """Free USDC on Binance less what the Trading account holds: what the DCA may spend
         without touching trading money. None when Binance can't be read."""
@@ -1100,11 +1111,12 @@ class DcaBook:
         totals = self._totals(held, prices)
         now = self._now()
         key, friday = week_of(now)
-        free = self.free_for_dca()
+        funds = self.quote_funds()
         return {
             "quote": QUOTE,
-            # Free USDC the DCA may spend (not the Trading account's); None if Binance can't say.
-            "free": plain(round(free, 2)) if free is not None else None,
+            # The whole account's USDC on Binance, as Binance reports it: free to spend, and
+            # locked in open limit orders (any order, not the DCA's alone). None if unreadable.
+            "funds": funds,
             "rate": plain(rate),
             "plan": plan,
             "positions": views,
