@@ -374,13 +374,26 @@ describe("DCA book page", () => {
     const value = (await screen.findByText("DCA value")).parentElement as HTMLElement;
     expect(value.textContent).toContain("A$40"); // 20.16 US$ at 2 A$ a dollar
     expect(value.textContent).toContain("of A$40 put in · week 2 of 156");
-    const pnl = screen.getByText("P&L").parentElement as HTMLElement;
+    const pnl = screen.getByText("P&L", { selector: "dt" }).parentElement as HTMLElement;
     expect(pnl.textContent).toContain("+A$1");
     expect(pnl.textContent).toContain("+1.56%");
     expect(pnl.textContent).toContain("fees A$0.04");
     const funds = screen.getByText("Available funds").parentElement as HTMLElement;
     expect(funds.textContent).toContain("A$250"); // 125 US$ free
     expect(funds.textContent).toContain("A$60 in limit orders");
+    // The positions table: invested, value, P&L, the average against now, and limits waiting.
+    const positions = screen.getByRole("table", { name: "Positions" });
+    const eth = within(positions)
+      .getByRole("button", { name: /^ETH/ })
+      .closest("tr") as HTMLElement;
+    expect(eth.textContent).toContain("+1.56%");
+    expect(eth.textContent).toContain("A$3,545 → A$3,600");
+    expect(eth.textContent).toContain("none waiting");
+    const btc = within(positions)
+      .getByRole("button", { name: /^BTC/ })
+      .closest("tr") as HTMLElement;
+    expect(btc.textContent).toMatch(/1 · A\$\d+/);
+    expect(btc.textContent).toContain("at A$127,675 (0.3% below)");
   });
 
   it("shows the positions with their lifelong IDs and every order", async () => {

@@ -26,15 +26,14 @@ import {
 } from "./api";
 import { errorOf } from "./format";
 import CoinIcon from "./CoinIcon";
-import { colourOf, PlanPanel, WeekBar } from "./DcaCards";
-import { PctKey, PctStrip, scaleFor } from "./PctStrip";
+import { colourOf, PlanPanel } from "./DcaCards";
 import CoinFunds from "./CoinFunds";
-import { Holding, PositionActions, PositionName } from "./PositionCells";
+import { PositionActions, PositionName } from "./PositionCells";
 import TakeProfitPanel from "./TakeProfitPanel";
 import DcaChat from "./DcaChat";
 import PositionDrawer from "./DcaPosition";
 import { Live } from "./Figures";
-import { DisplayCurrency, money } from "./money";
+import { DisplayCurrency, type Money, money } from "./money";
 import { FoldHead, useFold } from "./Fold";
 import DcaFunds from "./DcaFunds";
 import DcaOrderDrawer from "./DcaOrderDrawer";
@@ -543,7 +542,6 @@ function OrderSheet({
 
 // ---------------------------------------------------------------- money per coin
 
-// What sits in open buy orders, for a coin or the whole book.
 // The chat and the positions' view are remembered per browser; storage may be blocked, then they start
 // closed.
 const CHAT_KEY = "desk.dcaBook.chat";
@@ -567,6 +565,47 @@ function saveFlag(key: string, open: boolean) {
 
 type DcaSort = "coin" | "added" | "value" | "pnl";
 type SortState = { key: DcaSort; down: boolean } | null;
+
+// A coin's open limit orders in words: how many buys, how much, and the closest one's distance
+// below the price now; sells (trims) counted after.
+function LimitWords({
+  orders,
+  now,
+  cash,
+}: {
+  orders: DcaOrder[];
+  now: number | null;
+  cash: Money;
+}) {
+  const open = orders.filter((o) => isOpen(o) && o.kind === "limit" && Number(o.price) > 0);
+  const buys = open.filter((o) => o.side === "buy");
+  const sells = open.filter((o) => o.side === "sell");
+  if (!buys.length && !sells.length) return <span className="muted">none waiting</span>;
+  const spend = buys.reduce((t, o) => t + Number(o.spend ?? 0), 0);
+  const closest = [...buys].sort((x, y) => Number(y.price) - Number(x.price))[0];
+  const below =
+    closest && now ? Math.max(0, (1 - Number(closest.price) / now) * 100).toFixed(1) : null;
+  return (
+    <span className="dcb-limits">
+      {closest && (
+        <>
+          <b className="dcb-open">
+            {buys.length} · {cash.whole(String(spend))}
+          </b>
+          <small className="dcb-cell-note">
+            {buys.length === 1 ? "at" : "closest"} {cash.price(closest.price)}
+            {below !== null ? ` (${below}% below)` : ""}
+          </small>
+        </>
+      )}
+      {sells.length > 0 && (
+        <small className="dcb-cell-note">
+          {sells.length} {sells.length === 1 ? "sell" : "sells"} waiting
+        </small>
+      )}
+    </span>
+  );
+}
 
 function sortedPositions(list: DcaPosition[], sort: SortState): DcaPosition[] {
   if (!sort) return list;
@@ -833,22 +872,6 @@ export default function DcaBookPage() {
       </main>
     );
   }
-  // One scale for the Limits column: every coin's limits, fills and average in % from now.
-  const stripScale = scaleFor(
-    book.positions.map((p) => ({
-      now:
-        Number(p.qty) > 0 && p.value !== null
-          ? Number(p.value) / Number(p.qty)
-          : Number(p.price ?? 0) || null,
-      prices: [
-        ...book.orders
-          .filter((o) => o.coin === p.coin && o.side === "buy" && o.status !== "cancelled")
-          .map((o) => Number(o.avgPrice ?? o.price ?? 0))
-          .filter((x) => x > 0),
-        ...(p.avgCost ? [Number(p.avgCost)] : []),
-      ],
-    })),
-  );
 
   const t = book.totals;
   const p = book.progress;
@@ -981,16 +1004,17 @@ export default function DcaBookPage() {
                         <th aria-sort={ariaSort(sort, "coin")}>
                           {sortButton(sort, setSort, "coin", "Position")}
                         </th>
-                        <th aria-sort={ariaSort(sort, "added")}>
-                          {sortButton(sort, setSort, "added", "Plan to date")}
+                        <th className="r" aria-sort={ariaSort(sort, "added")}>
+                          {sortButton(sort, setSort, "added", "Invested")}
                         </th>
-                        <th>
-                          Limits <PctKey />
+                        <th className="r" aria-sort={ariaSort(sort, "value")}>
+                          {sortButton(sort, setSort, "value", "Value")}
                         </th>
-                        <th aria-sort={ariaSort(sort, sort?.key === "pnl" ? "pnl" : "value")}>
-                          {sortButton(sort, setSort, "value", "Holding")} ·{" "}
-                          {sortButton(sort, setSort, "pnl", "P&L %")}
+                        <th className="r" aria-sort={ariaSort(sort, "pnl")}>
+                          {sortButton(sort, setSort, "pnl", "P&L")}
                         </th>
+                        <th className="r">Avg buy → now</th>
+                        <th>Limit orders</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -1029,47 +1053,47 @@ export default function DcaBookPage() {
                                   />
                                 </button>
                               </td>
+                              {/* Plain figures per coin (owner, 17 Dec 2026): what went in, what
+                                it's worth, the result, the average against the price, and what
+                                waits in limit orders, all in the header's currency. */}
+                              <td className="r">
+                                <b>{cash.whole(pos.added)}</b>
+                              </td>
+                              <td className="r">
+                                <Live value={pos.value}>
+                                  {pos.value === null ? "—" : cash.whole(pos.value)}
+                                </Live>
+                              </td>
+                              <td className="r">
+                                {pos.pnl === null ? (
+                                  "—"
+                                ) : (
+                                  <span
+                                    className={
+                                      !/[1-9]/.test(cash.whole(pos.pnl, true))
+                                        ? "muted"
+                                        : n > 0
+                                          ? "up"
+                                          : "down"
+                                    }
+                                  >
+                                    <b>{cash.whole(pos.pnl, true)}</b>
+                                    {pos.pnlPct !== null && <small> ({signed(pos.pnlPct)}%)</small>}
+                                  </span>
+                                )}
+                              </td>
+                              <td className="r">
+                                {Number(pos.qty) > 0 && pos.avgCost
+                                  ? `${cash.price(pos.avgCost)} → ${cash.price(nowPx)}`
+                                  : `— → ${cash.price(nowPx)}`}
+                              </td>
                               <td>
-                                <WeekBar book={book} coin={pos.coin} />
-                              </td>
-                              <td className="dcb-strip-cell">
-                                <PctStrip
-                                  now={nowPx}
-                                  avg={pos.avgCost ? Number(pos.avgCost) : null}
-                                  fills={mine
-                                    .filter(
-                                      (o) =>
-                                        o.side === "buy" && o.status === "filled" && o.avgPrice,
-                                    )
-                                    .map((o) => Number(o.avgPrice))}
-                                  limits={mine
-                                    .filter(
-                                      (o) => o.side === "buy" && isOpen(o) && Number(o.price) > 0,
-                                    )
-                                    .map((o) => ({
-                                      price: Number(o.price),
-                                      spend: Number(o.spend ?? 0),
-                                    }))}
-                                  scale={stripScale}
-                                />
-                              </td>
-                              <td className="num">
-                                {/* Value with its P&L, then the average against the price now: whether
-                              this week's buys bring the average down. */}
-                                <Holding
-                                  value={pos.value === null ? null : Number(pos.value)}
-                                  pnl={n}
-                                  pnlPct={pos.pnlPct === null ? null : Number(pos.pnlPct)}
-                                  avg={
-                                    Number(pos.qty) > 0 && pos.avgCost ? Number(pos.avgCost) : null
-                                  }
-                                  now={nowPx}
-                                />
+                                <LimitWords orders={mine} now={nowPx} cash={cash} />
                               </td>
                             </tr>
                             {opened && (
                               <tr className="cps-open-row">
-                                <td colSpan={4}>
+                                <td colSpan={6}>
                                   <OpenOrders
                                     orders={mine}
                                     now={nowPx}

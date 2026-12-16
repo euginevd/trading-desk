@@ -3228,3 +3228,10 @@ dialog.dcw-close .dlg-btns .btn {
 .dcb-mixp-head .dcb-plan-actions {
   font-size: 13px;
 }
+
+/* The positions table's Limit orders cell: count and money, then the closest price. */
+.dcb-limits {
+  display: flex;
+  flex-direction: column;
+  padding-left: 16px;
+}
