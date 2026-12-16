@@ -38,7 +38,7 @@ import { FoldHead, useFold } from "./Fold";
 import DcaFunds from "./DcaFunds";
 import DcaOrderDrawer from "./DcaOrderDrawer";
 import DcaOrders, { CancelDialog } from "./DcaOrders";
-import { STATUS, isOpen, qty, signed, two, wholeDollars, roundPrice } from "./dcaFormat";
+import { STATUS, isOpen, qty, two, wholeDollars, roundPrice } from "./dcaFormat";
 import type {
   DcaBook,
   DcaOdds,
@@ -572,15 +572,18 @@ function LimitWords({
   orders,
   now,
   cash,
+  quiet = false,
 }: {
   orders: DcaOrder[];
   now: number | null;
   cash: Money;
+  quiet?: boolean; // no coin has a limit waiting: a dash, not the same words on every row
 }) {
   const open = orders.filter((o) => isOpen(o) && o.kind === "limit" && Number(o.price) > 0);
   const buys = open.filter((o) => o.side === "buy");
   const sells = open.filter((o) => o.side === "sell");
-  if (!buys.length && !sells.length) return <span className="muted">none waiting</span>;
+  if (!buys.length && !sells.length)
+    return <span className="muted">{quiet ? "—" : "none waiting"}</span>;
   const spend = buys.reduce((t, o) => t + Number(o.spend ?? 0), 0);
   const closest = [...buys].sort((x, y) => Number(y.price) - Number(x.price))[0];
   const below =
@@ -606,6 +609,12 @@ function LimitWords({
     </span>
   );
 }
+
+// A percentage to one place, signed: −16.9%.
+const pct1 = (v: string | number) => {
+  const n = Number(v);
+  return `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n).toFixed(1)}%`;
+};
 
 function sortedPositions(list: DcaPosition[], sort: SortState): DcaPosition[] {
   if (!sort) return list;
@@ -891,6 +900,7 @@ export default function DcaBookPage() {
     ? `${limitsNow.length} ${limitsNow.length === 1 ? "limit" : "limits"}${closestAway !== undefined ? `, closest ${closestAway.toFixed(1)}% away` : ""}`
     : "none waiting";
   const pnl = Number(t.pnl);
+  const anyWaiting = book.orders.some((o) => isOpen(o) && o.kind === "limit");
   const cash = money(shown.currency, shown.rates);
 
   return (
@@ -918,7 +928,7 @@ export default function DcaBookPage() {
             <dt>P&amp;L</dt>
             <dd className={`dcb-pnl ${pnl > 0 ? "is-up" : pnl < 0 ? "is-down" : ""}`}>
               <Live value={t.pnl}>{cash.whole(t.pnl, true)}</Live>
-              {t.pnlPct !== null && <span className="dcb-pct"> {signed(t.pnlPct)}%</span>}
+              {t.pnlPct !== null && <span className="dcb-pct"> {pct1(t.pnlPct)}</span>}
             </dd>
             <small>
               fees {cash.full(t.fees)}
@@ -997,7 +1007,15 @@ export default function DcaBookPage() {
             <div id="dcb-pos-body">
               {
                 <div className="dcb-scroll">
-                  <table className="dcb-table" aria-label="Positions">
+                  <table className="dcb-table dcb-postable" aria-label="Positions">
+                    <colgroup>
+                      <col className="c-pos" />
+                      <col className="c-in" />
+                      <col className="c-val" />
+                      <col className="c-pnl" />
+                      <col className="c-px" />
+                      <col className="c-lim" />
+                    </colgroup>
                     <thead>
                       <tr>
                         <th aria-sort={ariaSort(sort, "coin")}>
@@ -1042,7 +1060,7 @@ export default function DcaBookPage() {
                                 >
                                   <PositionName
                                     coin={pos.coin}
-                                    kind="DCA"
+                                    kind=""
                                     since={pos.since}
                                     extra={
                                       mine.length
@@ -1055,13 +1073,13 @@ export default function DcaBookPage() {
                               {/* Plain figures per coin (owner, 17 Dec 2026): what went in, what
                                 it's worth, the result, the average against the price, and what
                                 waits in limit orders, all in the header's currency. */}
+                              <td className="r">{cash.whole(pos.added)}</td>
                               <td className="r">
-                                <b>{cash.whole(pos.added)}</b>
-                              </td>
-                              <td className="r">
-                                <Live value={pos.value}>
-                                  {pos.value === null ? "—" : cash.whole(pos.value)}
-                                </Live>
+                                <b>
+                                  <Live value={pos.value}>
+                                    {pos.value === null ? "—" : cash.whole(pos.value)}
+                                  </Live>
+                                </b>
                               </td>
                               <td className="r">
                                 {pos.pnl === null ? (
@@ -1077,7 +1095,7 @@ export default function DcaBookPage() {
                                     }
                                   >
                                     <b>{cash.whole(pos.pnl, true)}</b>
-                                    {pos.pnlPct !== null && <small> ({signed(pos.pnlPct)}%)</small>}
+                                    {pos.pnlPct !== null && <small> ({pct1(pos.pnlPct)})</small>}
                                   </span>
                                 )}
                               </td>
@@ -1087,7 +1105,12 @@ export default function DcaBookPage() {
                                   : `— → ${cash.price(nowPx)}`}
                               </td>
                               <td>
-                                <LimitWords orders={mine} now={nowPx} cash={cash} />
+                                <LimitWords
+                                  orders={mine}
+                                  now={nowPx}
+                                  cash={cash}
+                                  quiet={!anyWaiting}
+                                />
                               </td>
                             </tr>
                             {opened && (
@@ -1198,6 +1221,25 @@ export default function DcaBookPage() {
                         );
                       })}
                     </tbody>
+                    {book.positions.length > 1 && (
+                      <tfoot>
+                        <tr className="dcb-total">
+                          <th scope="row">Total</th>
+                          <td className="r">{cash.whole(t.added)}</td>
+                          <td className="r">
+                            <b>{cash.whole(t.value)}</b>
+                          </td>
+                          <td className="r">
+                            <span className={pnl > 0 ? "up" : pnl < 0 ? "down" : "muted"}>
+                              <b>{cash.whole(t.pnl, true)}</b>
+                              {t.pnlPct !== null && <small> ({pct1(t.pnlPct)})</small>}
+                            </span>
+                          </td>
+                          <td />
+                          <td />
+                        </tr>
+                      </tfoot>
+                    )}
                   </table>
                 </div>
               }

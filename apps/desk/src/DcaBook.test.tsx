@@ -379,7 +379,7 @@ describe("DCA book page", () => {
     expect(plan.textContent).toMatch(/^Plan · week 2 of 156 · A\$\d[\d,]* due so far/);
     const pnl = screen.getByText("P&L", { selector: "dt" }).parentElement as HTMLElement;
     expect(pnl.textContent).toContain("+A$1");
-    expect(pnl.textContent).toContain("+1.56%");
+    expect(pnl.textContent).toContain("+1.6%");
     expect(pnl.textContent).toContain("fees A$0.04");
     const funds = screen.getByText("Available funds").parentElement as HTMLElement;
     expect(funds.textContent).toContain("A$250"); // 125 US$ free
@@ -389,9 +389,15 @@ describe("DCA book page", () => {
     const eth = within(positions)
       .getByRole("button", { name: /^ETH/ })
       .closest("tr") as HTMLElement;
-    expect(eth.textContent).toContain("+1.56%");
+    expect(eth.textContent).toContain("+1.6%");
     expect(eth.textContent).toContain("A$3,545 → A$3,600");
-    expect(eth.textContent).toContain("none waiting");
+    expect(eth.textContent).toContain("none waiting"); // BTC has a limit, so words, not a dash
+    expect(eth.textContent).not.toContain("DCA ·");
+    const total = within(positions)
+      .getByRole("rowheader", { name: "Total" })
+      .closest("tr") as HTMLElement;
+    expect(total.textContent).toContain("A$40"); // the book's value, as on the tile
+    expect(total.textContent).toContain("+1.6%");
     const btc = within(positions)
       .getByRole("button", { name: /^BTC/ })
       .closest("tr") as HTMLElement;

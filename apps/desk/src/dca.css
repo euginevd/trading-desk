@@ -3256,3 +3256,41 @@ dialog.dcw-close .dlg-btns .btn {
   color: var(--wait);
   font-weight: 600;
 }
+
+/* The positions table: fixed columns so the figures sit evenly (owner, 17 Dec 2026). */
+.dcb-postable {
+  table-layout: fixed;
+  min-width: 820px;
+}
+.dcb-postable .c-pos {
+  width: 22%;
+}
+.dcb-postable .c-in,
+.dcb-postable .c-val {
+  width: 12%;
+}
+.dcb-postable .c-pnl {
+  width: 16%;
+}
+.dcb-postable .c-px {
+  width: 20%;
+}
+.dcb-postable .c-lim {
+  width: 18%;
+}
+.dcb-postable th.r,
+.dcb-postable td.r {
+  padding-right: 20px;
+}
+.dcb-postable .dcb-total th,
+.dcb-postable .dcb-total td {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  border-bottom: 0;
+  color: var(--text);
+  font-weight: 600;
+  text-align: left;
+}
+.dcb-postable .dcb-total td.r {
+  text-align: right;
+}
