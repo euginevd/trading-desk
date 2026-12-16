@@ -3235,3 +3235,24 @@ dialog.dcw-close .dlg-btns .btn {
   flex-direction: column;
   padding-left: 16px;
 }
+
+/* The Plan in one line, its buttons on the right; what needs doing in the waiting colour. */
+.dcb-planline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+.dcb-planline p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.dcb-planline p > b:first-child {
+  color: var(--text);
+}
+.dcb-planline .dcb-plan-due {
+  color: var(--wait);
+  font-weight: 600;
+}

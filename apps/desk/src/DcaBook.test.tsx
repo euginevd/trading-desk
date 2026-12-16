@@ -373,7 +373,10 @@ describe("DCA book page", () => {
     );
     const value = (await screen.findByText("DCA value")).parentElement as HTMLElement;
     expect(value.textContent).toContain("A$40"); // 20.16 US$ at 2 A$ a dollar
-    expect(value.textContent).toContain("of A$40 put in · week 2 of 156");
+    expect(value.textContent).toContain("of A$40 put in");
+    // The plan in one line, in the same currency.
+    const plan = screen.getByRole("region", { name: "Plan" });
+    expect(plan.textContent).toMatch(/^Plan · week 2 of 156 · A\$\d[\d,]* due so far/);
     const pnl = screen.getByText("P&L", { selector: "dt" }).parentElement as HTMLElement;
     expect(pnl.textContent).toContain("+A$1");
     expect(pnl.textContent).toContain("+1.56%");

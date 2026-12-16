@@ -874,7 +874,6 @@ export default function DcaBookPage() {
   }
 
   const t = book.totals;
-  const p = book.progress;
   // The open limits in a few words: how many, and how far the closest one is from its price.
   const limitsNow = book.orders.filter(
     (o) => isOpen(o) && o.side === "buy" && o.kind === "limit" && Number(o.price) > 0,
@@ -912,7 +911,6 @@ export default function DcaBookPage() {
             </dd>
             <small>
               of {cash.whole(t.added)} put in
-              {p ? ` · week ${p.week} of ${p.weeks}` : ""}
               {book.priceError ? " · prices missing" : ""}
             </small>
           </div>
@@ -940,6 +938,7 @@ export default function DcaBookPage() {
         </dl>
         <PlanPanel
           book={book}
+          cash={cash}
           actions={
             <>
               <button

@@ -2,7 +2,7 @@
 // progress under it, and for the Positions table each coin's plan to date and its price strip in
 // small (the cards are gone, 21 Nov 2026: the table carries the strip as its Limits column).
 import type { ReactNode } from "react";
-import { FoldHead, useFold } from "./Fold";
+import { type Money, money } from "./money";
 import { isOpen, roundPrice, wholeDollars } from "./dcaFormat";
 import type { DcaBook, DcaPosition } from "./types";
 
@@ -65,96 +65,45 @@ export function WeekBar({ book, coin }: { book: DcaBook; coin: string }) {
   );
 }
 
-// The Plan (decision 96): the plan to date's money as one bar, bought, in open limits and with
-// no order yet, the same split as the Dashboard's Weekly DCA; a line only when something needs
-// doing; and the 3-year plan's progress. The held split by value is left out: for a DCA that
-// buys a fixed split it only shows which limits filled first.
-// The plan's length from its weeks: "3-year plan" on whole years, else "59-week plan".
-const planLength = (weeks: number) =>
-  weeks % 52 === 0 ? `${weeks / 52}-year plan` : `${weeks}-week plan`;
-
-// actions: Buy this week and Edit, on the panel's head (owner, 21 Nov 2026).
-export function PlanPanel({ book, actions }: { book: DcaBook; actions?: ReactNode }) {
-  const [open, toggle] = useFold("dcb-plan");
+// The Plan as one line (owner, 17 Dec 2026): the cards above carry what's bought and what's in
+// limits, so this says only where the plan stands: its week, what's due so far, what's still to
+// place by coin, and what needs a deposit; Buy this week and Edit on the right. In the header's
+// currency. (Decision 96's running total is unchanged.)
+export function PlanPanel({
+  book,
+  actions,
+  cash = money("USD", undefined),
+}: {
+  book: DcaBook;
+  actions?: ReactNode;
+  cash?: Money;
+}) {
   const st = book.week.state;
-  const planned = Number(st.planned);
-  const bought = Number(st.bought);
-  const waiting = Number(st.waiting);
   const toPlace = Number(st.toPlace);
   const deposit = Number(st.needsDeposit);
-  const whole = Math.max(planned, bought + waiting + toPlace) || 1;
-  const of = (n: number) => `${Math.min(100, (n / whole) * 100)}%`;
   const short = Object.entries(st.toPlaceByCoin).filter(([, v]) => Number(v) >= 10);
-  const words = [
-    short.length
-      ? `${short.map(([c, v]) => `${c} ${wholeDollars(v)}`).join(", ")} still to place.`
-      : "",
-    deposit > 0 ? `${wholeDollars(deposit)} waits for a deposit.` : "",
-    st.skipped ? "This week is skipped." : "",
-  ]
-    .filter(Boolean)
-    .join(" ");
   const p = book.progress;
   return (
-    <section className={`dcb-mixp${open ? "" : " is-folded"}`} aria-labelledby="dcb-plan-title">
-      <div className="dcb-mixp-head">
-        <FoldHead
-          id="dcb-plan"
-          open={open}
-          onToggle={toggle}
-          title="Plan"
-          summary={`${p ? `Week ${p.week} of ${p.weeks} · ` : ""}${wholeDollars(bought)} of ${wholeDollars(planned)} bought`}
-        />
-        {actions && <span className="dcb-plan-actions">{actions}</span>}
-      </div>
-      {open && (
-        <div id="dcb-plan-body">
-          <div
-            className="dcb-plan-bar"
-            role="img"
-            aria-label={`${wholeDollars(bought)} bought, ${wholeDollars(waiting)} in open limits and ${wholeDollars(toPlace)} with no order yet, of ${wholeDollars(planned)} planned to date.`}
-          >
-            <i className="is-bought" style={{ width: of(bought) }} />
-            <i className="is-limits" style={{ width: of(waiting) }} />
-          </div>
-          <dl className="dcb-plan-figs num">
-            <div>
-              <dt>
-                <i className="is-bought" /> Bought
-              </dt>
-              <dd>{wholeDollars(bought)}</dd>
-            </div>
-            <div>
-              <dt>
-                <i className="is-limits" /> In open limits
-              </dt>
-              <dd>{wholeDollars(waiting)}</dd>
-            </div>
-            <div>
-              <dt>
-                <i /> No order yet
-              </dt>
-              <dd>{wholeDollars(toPlace)}</dd>
-            </div>
-          </dl>
-          {words && <p className="dcb-plan-say">{words}</p>}
-          {p && (
-            <div className="dcb-plan3 num">
-              <span>{planLength(p.weeks)}</span>
-              <span className="dcb-plan3-bar" aria-hidden="true">
-                <i
-                  style={{
-                    width: `${Number(p.planTotal) > 0 ? Math.min(100, (Number(p.onPlan) / Number(p.planTotal)) * 100) : 0}%`,
-                  }}
-                />
-              </span>
-              <span>
-                {wholeDollars(p.onPlan)} of {wholeDollars(p.planTotal)}
-              </span>
-            </div>
-          )}
-        </div>
-      )}
+    <section className="dcb-mixp dcb-planline" aria-label="Plan">
+      <p className="num">
+        <b>Plan</b>
+        {p && ` · week ${p.week} of ${p.weeks}`} · {cash.whole(st.planned)} due so far
+        {st.skipped ? (
+          " · this week is skipped"
+        ) : toPlace >= 10 ? (
+          <>
+            {" · "}
+            <b className="dcb-plan-due">{cash.whole(st.toPlace)} still to place</b>
+            {short.length > 0 && ` (${short.map(([c, v]) => `${c} ${cash.whole(v)}`).join(", ")})`}
+          </>
+        ) : (
+          " · on track, nothing to place"
+        )}
+        {deposit > 0 && (
+          <span className="dcb-plan-due"> · {cash.whole(st.needsDeposit)} needs a deposit</span>
+        )}
+      </p>
+      {actions && <span className="dcb-plan-actions">{actions}</span>}
     </section>
   );
 }
