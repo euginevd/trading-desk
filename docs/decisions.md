@@ -32,3 +32,4 @@ To add one: its line here, and its record, in the same form, at the end of the n
 104. Trade has two tabs, Weekly DCA (first) and Trades; Bots keeps Swing and Grid bots; the Dashboard may be switched off, home then being the first page on. [Record](decisions/from-58.md)
 105. Market scan moves up beside Trades as Trade's third tab; the second row and My trades go. [Record](decisions/from-58.md)
 106. The desk also opens by a name under `.localhost` (`tradedesk.localhost`, `DESK_NAME`); the api allows that name alongside 127.0.0.1 and localhost. [Record](decisions/from-58.md)
+107. The DCA page: three tiles (value against put in, P&L, Binance's free and locked USDC), a positions table of plain figures with a total, and the Plan as the month against a monthly A$ goal that Buy this week works towards; all in the header's currency. [Record](decisions/from-58.md)
