@@ -38,7 +38,7 @@ import { FoldHead, useFold } from "./Fold";
 import DcaFunds from "./DcaFunds";
 import DcaOrderDrawer from "./DcaOrderDrawer";
 import DcaOrders, { CancelDialog } from "./DcaOrders";
-import { STATUS, isOpen, qty, two, wholeDollars, roundPrice } from "./dcaFormat";
+import { STATUS, isOpen, qty, two, wholeDollars } from "./dcaFormat";
 import type {
   DcaBook,
   DcaOdds,
@@ -709,9 +709,7 @@ function sortButton(
   );
 }
 
-// A position opened in place: its waiting limits one by one, then its buys a week to a row
-// (the newest six), so a coin with hundreds of orders stays short; the panel has them all.
-const WEEKS_SHOWN = 6;
+// A position opened in place: its waiting limit orders, one by one; the Orders panel has them all.
 function OpenOrders({
   orders,
   now,
@@ -720,6 +718,7 @@ function OpenOrders({
   onPanel,
   onTakeProfit,
   onAddFunds,
+  cash,
 }: {
   orders: DcaOrder[];
   now: number | null;
@@ -728,24 +727,12 @@ function OpenOrders({
   onPanel: () => void;
   onTakeProfit: () => void;
   onAddFunds: () => void;
+  cash: Money;
 }) {
+  // Limit orders only (owner, 17 Dec 2026): what's bought is in the row and under Orders.
   const waiting = orders
     .filter((o) => isOpen(o) && Number(o.price) > 0)
     .sort((a, b) => Number(b.price) - Number(a.price));
-  const done = orders.filter((o) => o.status === "filled" && Number(o.filledQuote) > 0);
-  const weeks = new Map<string, { buys: number; sells: number; spent: number; qty: number }>();
-  for (const o of done) {
-    const w = weeks.get(o.week) ?? { buys: 0, sells: 0, spent: 0, qty: 0 };
-    if (o.side === "buy") {
-      w.buys += 1;
-      w.spent += Number(o.filledQuote);
-      w.qty += Number(o.filledQty);
-    } else {
-      w.sells += 1;
-    }
-    weeks.set(o.week, w);
-  }
-  const rows = [...weeks.entries()].sort((a, b) => b[0].localeCompare(a[0]));
   const live = orders.filter((o) => o.status !== "cancelled").length;
   return (
     <>
@@ -769,32 +756,25 @@ function OpenOrders({
                     {sell ? "Selling" : "Waiting"}
                   </span>
                 </td>
-                <td className="r">{roundPrice(o.price)}</td>
+                <td className="r">{cash.price(o.price)}</td>
                 <td className="r muted">
                   {away === null
                     ? "—"
                     : `fills ${Math.abs(away).toFixed(1)}% ${away > 0 ? "higher" : "lower"}`}
                 </td>
                 <td className="r">
-                  {wholeDollars(sell ? String(Number(o.qty) * Number(o.price)) : (o.spend ?? "0"))}
+                  {cash.whole(sell ? String(Number(o.qty) * Number(o.price)) : (o.spend ?? "0"))}
                 </td>
               </tr>
             );
           })}
-          {rows.slice(0, WEEKS_SHOWN).map(([week, w]) => (
-            <tr key={week}>
-              <td>
-                <span className="pot-tag is-live">Bought</span>{" "}
-                <span className="muted">
-                  {week} · {w.buys} {w.buys === 1 ? "buy" : "buys"}
-                  {w.sells ? ` · ${w.sells} sold` : ""}
-                </span>
+          {waiting.length === 0 && (
+            <tr>
+              <td colSpan={4} className="muted">
+                No limit orders waiting.
               </td>
-              <td className="r">{w.qty > 0 ? `avg ${roundPrice(w.spent / w.qty)}` : "—"}</td>
-              <td className="r muted">—</td>
-              <td className="r">{wholeDollars(String(w.spent))}</td>
             </tr>
-          ))}
+          )}
         </tbody>
       </table>
       <PositionActions onTakeProfit={held ? onTakeProfit : undefined} onAddFunds={onAddFunds}>
@@ -1229,6 +1209,7 @@ export default function DcaBookPage() {
                               <tr className="cps-open-row">
                                 <td colSpan={anyWaiting ? 8 : 7}>
                                   <OpenOrders
+                                    cash={cash}
                                     orders={mine}
                                     now={nowPx}
                                     held={Number(pos.qty) > 0}
