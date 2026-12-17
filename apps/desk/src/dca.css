@@ -3282,6 +3282,10 @@ dialog.dcw-close .dlg-btns .btn {
 .dcb-postable .c-lim {
   width: 20%;
 }
+/* Without the Limit orders column the rest share its room. */
+.dcb-postable:not(:has(.c-lim)) {
+  min-width: 820px;
+}
 .dcb-postable th.r,
 .dcb-postable td.r {
   padding-right: 20px;

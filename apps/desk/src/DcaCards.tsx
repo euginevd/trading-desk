@@ -99,6 +99,10 @@ export function PlanPanel({
                 {aud(invested)} of {aud(goal)}
               </b>{" "}
               invested
+              {/* The goal is set in A$: named so when the header shows another currency. */}
+              {cash.currency !== "AUD" && (
+                <span className="muted"> (A${Math.round(goal).toLocaleString("en-AU")} goal)</span>
+              )}
             </>
           ) : (
             <> · {aud(invested)} invested · set a monthly goal under Edit</>

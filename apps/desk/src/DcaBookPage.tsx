@@ -584,18 +584,15 @@ function LimitWords({
   orders,
   now,
   cash,
-  quiet = false,
 }: {
   orders: DcaOrder[];
   now: number | null;
   cash: Money;
-  quiet?: boolean; // no coin has a limit waiting: a dash, not the same words on every row
 }) {
   const open = orders.filter((o) => isOpen(o) && o.kind === "limit" && Number(o.price) > 0);
   const buys = open.filter((o) => o.side === "buy");
   const sells = open.filter((o) => o.side === "sell");
-  if (!buys.length && !sells.length)
-    return <span className="muted">{quiet ? "—" : "none waiting"}</span>;
+  if (!buys.length && !sells.length) return <span className="muted">none waiting</span>;
   const spend = buys.reduce((t, o) => t + Number(o.spend ?? 0), 0);
   const closest = [...buys].sort((x, y) => Number(y.price) - Number(x.price))[0];
   const below =
@@ -646,7 +643,22 @@ function Allocation({
         </span>
       </span>
       <small className="dcb-cell-note">
-        {planned ? `target ${Math.round(target)}%` : held ? "held, no buys" : "—"}
+        {planned ? (
+          <>
+            target {Math.round(target)}%
+            {Math.round(share - target) !== 0 && (
+              <span className={off ? "dcb-open" : ""}>
+                {" · "}
+                {share > target ? "+" : "−"}
+                {Math.abs(Math.round(share - target))}
+              </span>
+            )}
+          </>
+        ) : held ? (
+          "held, no buys"
+        ) : (
+          "—"
+        )}
       </small>
     </span>
   );
@@ -1078,7 +1090,7 @@ export default function DcaBookPage() {
                       <col className="c-in" />
                       <col className="c-px" />
                       <col className="c-wk" />
-                      <col className="c-lim" />
+                      {anyWaiting && <col className="c-lim" />}
                     </colgroup>
                     <thead>
                       <tr>
@@ -1102,7 +1114,7 @@ export default function DcaBookPage() {
                         </th>
                         <th className="r">Price · avg buy</th>
                         <th className="r">Weekly buy</th>
-                        <th>Limit orders</th>
+                        {anyWaiting && <th>Limit orders</th>}
                       </tr>
                     </thead>
                     <tbody>
@@ -1206,18 +1218,16 @@ export default function DcaBookPage() {
                                   <span className="muted">—</span>
                                 )}
                               </td>
-                              <td>
-                                <LimitWords
-                                  orders={mine}
-                                  now={nowPx}
-                                  cash={cash}
-                                  quiet={!anyWaiting}
-                                />
-                              </td>
+                              {/* Only while some limit waits (owner, 17 Dec 2026). */}
+                              {anyWaiting && (
+                                <td>
+                                  <LimitWords orders={mine} now={nowPx} cash={cash} />
+                                </td>
+                              )}
                             </tr>
                             {opened && (
                               <tr className="cps-open-row">
-                                <td colSpan={8}>
+                                <td colSpan={anyWaiting ? 8 : 7}>
                                   <OpenOrders
                                     orders={mine}
                                     now={nowPx}
@@ -1340,7 +1350,7 @@ export default function DcaBookPage() {
                           <td className="r">{cash.whole(t.added)}</td>
                           <td />
                           <td className="r">{cash.whole(String(weeklyTotal))}</td>
-                          <td />
+                          {anyWaiting && <td />}
                         </tr>
                       </tfoot>
                     )}
