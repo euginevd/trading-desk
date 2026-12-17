@@ -194,7 +194,7 @@ describe("side panel", () => {
       "Dashboard",
       "Portfolio",
       "Journal",
-      "Accumulate",
+      "Trade",
       "Backtest",
       "Risk",
       "Tax",
@@ -216,7 +216,7 @@ describe("side panel", () => {
     expect(within(tabs).getByRole("link", { name: "Swing bots" }).getAttribute("href")).toBe(
       "#/bots",
     );
-    expect(within(tabs).queryByRole("link", { name: "Accumulate" })).toBeNull();
+    expect(within(tabs).queryByRole("link", { name: "Trade" })).toBeNull();
     expect(screen.queryByText(/Rebalancing/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Expand side panel" }));
   });
@@ -227,21 +227,21 @@ describe("Trade page", () => {
     window.location.hash = "#/trade";
     serve({ ...basics, "GET /portfolio": () => [200, portfolio] });
     render(<App />);
-    await screen.findByRole("navigation", { name: "Accumulate" });
+    await screen.findByRole("navigation", { name: "Trade" });
     // Looked up each time: the page remounts when the tab changes (it's keyed by page).
     const tab = (name: string) =>
-      within(screen.getByRole("navigation", { name: "Accumulate" })).getByRole("link", { name });
-    expect(tab("Accumulate").getAttribute("aria-current")).toBe("page");
+      within(screen.getByRole("navigation", { name: "Trade" })).getByRole("link", { name });
+    expect(tab("Trade").getAttribute("aria-current")).toBe("page");
     expect(tab("Trades").getAttribute("href")).toBe("#/trades");
     const nav = screen.getByRole("navigation", { name: "Main" });
-    expect(within(nav).getByRole("link", { name: "Accumulate" }).getAttribute("aria-current")).toBe(
+    expect(within(nav).getByRole("link", { name: "Trade" }).getAttribute("aria-current")).toBe(
       "page",
     );
 
     window.location.hash = "#/trades";
     fireEvent(window, new HashChangeEvent("hashchange"));
     await waitFor(() => expect(tab("Trades").getAttribute("aria-current")).toBe("page"));
-    expect(within(nav).getByRole("link", { name: "Accumulate" }).getAttribute("aria-current")).toBe(
+    expect(within(nav).getByRole("link", { name: "Trade" }).getAttribute("aria-current")).toBe(
       "page",
     );
 
@@ -251,7 +251,7 @@ describe("Trade page", () => {
     fireEvent(window, new HashChangeEvent("hashchange"));
     await waitFor(() => expect(tab("Market scan").getAttribute("aria-current")).toBe("page"));
     expect(screen.queryByRole("tab", { name: /My trades/ })).toBeNull();
-    expect(within(nav).getByRole("link", { name: "Accumulate" }).getAttribute("aria-current")).toBe(
+    expect(within(nav).getByRole("link", { name: "Trade" }).getAttribute("aria-current")).toBe(
       "page",
     );
   });
@@ -275,7 +275,7 @@ describe("feature flags", () => {
     expect(links).toEqual([
       "Dashboard",
       "Portfolio",
-      "Accumulate",
+      "Trade",
       "Backtest",
       "Tax",
       "Bots",

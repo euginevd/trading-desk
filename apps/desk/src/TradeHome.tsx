@@ -13,7 +13,7 @@ import type { MarketGlobal, Sentiment } from "./types";
 export type TradeTab = "dca" | "trades" | "scan";
 
 const TABS: [TradeTab, string, string, string, () => React.JSX.Element][] = [
-  ["dca", "Accumulate", "#/trade", "Buy and hold for years, towards the monthly goal", LayersIcon],
+  ["dca", "Trade", "#/trade", "Buy and hold for years, towards the monthly goal", LayersIcon],
   ["trades", "Trades", "#/trades", "The Trading account: positions, ladders and orders", CoinsIcon],
   ["scan", "Market scan", "#/scan", "The agent's setups for Trades, and Scan now", BoltIcon],
 ];
@@ -37,7 +37,7 @@ export default function TradeHome({
   return (
     <>
       {shown.length > 1 && (
-        <nav className="botsh-tabs wrap" aria-label="Accumulate">
+        <nav className="botsh-tabs wrap" aria-label="Trade">
           <div className="track">
             {shown.map(([key, name, href, words, Icon]) => (
               <a

@@ -44,7 +44,7 @@ export const FEATURES: FeatureInfo[] = [
   { id: "journal", name: "Journal", what: "Your trades with tags and notes", startsOn: true },
   {
     id: "trade",
-    name: "Accumulate",
+    name: "Trade",
     what: "The DCA book: positions, the monthly goal and orders",
     startsOn: true,
     keeps: "Open trades keep their stops and targets; DCA limits stay open",

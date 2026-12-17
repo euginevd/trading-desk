@@ -191,9 +191,9 @@ export default function DcaWidget({ now: given }: { now?: number }) {
   };
 
   const home = (
-    <a className="dcw-home" href="#/dca-book" aria-label="Accumulate: open the DCA book">
+    <a className="dcw-home" href="#/dca-book" aria-label="Trade: open the DCA book">
       <AgentAvatar icon="dca" slug="dca-agent" />
-      <h2>Accumulate</h2>
+      <h2>Trade</h2>
       <span className="dcw-agent">dca-agent</span>
     </a>
   );
@@ -201,7 +201,7 @@ export default function DcaWidget({ now: given }: { now?: number }) {
 
   if (error && !book) {
     return (
-      <section className="dcw" aria-label="Accumulate">
+      <section className="dcw" aria-label="Trade">
         {head}
         <p className="error-text" role="alert">
           {error}{" "}
@@ -215,7 +215,7 @@ export default function DcaWidget({ now: given }: { now?: number }) {
   if (!book) return null;
   if (!book.plan) {
     return (
-      <section className="dcw" aria-label="Accumulate">
+      <section className="dcw" aria-label="Trade">
         {head}
         <p className="dcw-line">Set your weekly plan and the desk keeps a book of every buy.</p>
         <a className="btn btn-accent dcw-start" href="#/dca-book">
@@ -276,7 +276,7 @@ export default function DcaWidget({ now: given }: { now?: number }) {
   ) : null;
 
   return (
-    <section className="dcw" aria-label="Accumulate">
+    <section className="dcw" aria-label="Trade">
       <header className="dcw-head">
         {home}
         <div className="dcw-act">
