@@ -3260,23 +3260,27 @@ dialog.dcw-close .dlg-btns .btn {
 /* The positions table: fixed columns so the figures sit evenly (owner, 17 Dec 2026). */
 .dcb-postable {
   table-layout: fixed;
-  min-width: 820px;
+  min-width: 980px;
 }
 .dcb-postable .c-pos {
-  width: 22%;
+  width: 15%;
 }
-.dcb-postable .c-in,
-.dcb-postable .c-val {
+.dcb-postable .c-alloc {
   width: 12%;
 }
+.dcb-postable .c-val,
+.dcb-postable .c-in,
+.dcb-postable .c-wk {
+  width: 9%;
+}
 .dcb-postable .c-pnl {
-  width: 16%;
+  width: 13%;
 }
 .dcb-postable .c-px {
-  width: 20%;
+  width: 13%;
 }
 .dcb-postable .c-lim {
-  width: 18%;
+  width: 20%;
 }
 .dcb-postable th.r,
 .dcb-postable td.r {
@@ -3334,4 +3338,40 @@ dialog.dcw-close .dlg-btns .btn {
   display: inline-flex;
   flex-direction: column;
   align-items: flex-end;
+}
+
+/* Allocation: the share, a thin bar with a tick at the target, the target under it. */
+.dcb-alloc {
+  display: flex;
+  flex-direction: column;
+}
+.dcb-alloc-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.dcb-alloc-bar {
+  position: relative;
+  flex: 1 1 auto;
+  max-width: 70px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line);
+}
+.dcb-alloc-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--accent);
+}
+.dcb-alloc-bar i.is-off {
+  background: var(--wait);
+}
+.dcb-alloc-bar em {
+  position: absolute;
+  top: -3px;
+  width: 2px;
+  height: 10px;
+  margin-left: -1px;
+  background: var(--text);
 }

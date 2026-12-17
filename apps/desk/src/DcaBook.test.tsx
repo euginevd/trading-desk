@@ -407,6 +407,13 @@ describe("DCA book page", () => {
     expect(eth.textContent).toContain("A$3,600avg A$3,545");
     expect(eth.textContent).toContain("none waiting"); // BTC has a limit, so words, not a dash
     expect(eth.textContent).not.toContain("DCA ·");
+    expect(eth.textContent).toMatch(/100%target \d+%/); // its share of the book, and the plan's
+    const heads = within(positions)
+      .getAllByRole("columnheader")
+      .map((h) => h.textContent);
+    expect(heads.join("|")).toMatch(
+      /^Position.*\|Allocation\|Value.*\|P&L.*\|Invested.*\|Price · avg buy\|Weekly buy\|Limit orders$/,
+    );
     const total = within(positions)
       .getByRole("rowheader", { name: "Total" })
       .closest("tr") as HTMLElement;

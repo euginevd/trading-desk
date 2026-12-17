@@ -622,6 +622,36 @@ function LimitWords({
   );
 }
 
+// A coin's share of the book against its target (the plan's weekly split): a bar, amber when
+// more than ALLOC_OFF points off; a coin held but not in the plan is held, with no buys.
+const ALLOC_OFF = 5;
+function Allocation({
+  share,
+  target,
+  held,
+}: {
+  share: number;
+  target: number | null;
+  held: boolean;
+}) {
+  const planned = target !== null && target > 0;
+  const off = planned && Math.abs(share - target) > ALLOC_OFF;
+  return (
+    <span className="dcb-alloc">
+      <span className="dcb-alloc-top">
+        <b className={off ? "dcb-open" : ""}>{Math.round(share)}%</b>
+        <span className="dcb-alloc-bar" aria-hidden="true">
+          <i className={off ? "is-off" : ""} style={{ width: `${Math.min(100, share)}%` }} />
+          {planned && <em style={{ left: `${Math.min(100, target)}%` }} />}
+        </span>
+      </span>
+      <small className="dcb-cell-note">
+        {planned ? `target ${Math.round(target)}%` : held ? "held, no buys" : "—"}
+      </small>
+    </span>
+  );
+}
+
 // A percentage to one place, signed: −16.9%.
 const pct1 = (v: string | number) => {
   const n = Number(v);
@@ -821,7 +851,11 @@ export default function DcaBookPage() {
   const [posOpen, togglePos] = useFold("dcb-pos");
   // The positions table sorts like the Portfolio's and the Trade page's: figures high to low
   // on the first click, the coin A to Z; the plan's own order until then.
-  const [sort, setSort] = useState<{ key: DcaSort; down: boolean } | null>(null);
+  // Biggest holding first (owner, 17 Dec 2026); a header click sorts by another column.
+  const [sort, setSort] = useState<{ key: DcaSort; down: boolean } | null>({
+    key: "value",
+    down: true,
+  });
   const [chatOpen, setChatOpen] = useState(() => chatting || readFlag(CHAT_KEY));
   const openChat = (open: boolean) => {
     setChatOpen(open);
@@ -917,6 +951,12 @@ export default function DcaBookPage() {
     ? `${limitsNow.length} ${limitsNow.length === 1 ? "limit" : "limits"}${closestAway !== undefined ? `, closest ${closestAway.toFixed(1)}% away` : ""}`
     : "none waiting";
   const pnl = Number(t.pnl);
+  // The plan's weekly amount by coin: the Weekly buy column and each coin's target share.
+  const weeklyOf = new Map<string, number>();
+  for (const o of book.plan?.orders ?? []) {
+    weeklyOf.set(o.coin, (weeklyOf.get(o.coin) ?? 0) + Number(o.spend));
+  }
+  const weeklyTotal = [...weeklyOf.values()].reduce((x, y) => x + y, 0);
   const anyWaiting = book.orders.some((o) => isOpen(o) && o.kind === "limit");
   const cash = money(shown.currency, shown.rates);
 
@@ -1032,10 +1072,12 @@ export default function DcaBookPage() {
                   <table className="dcb-table dcb-postable" aria-label="Positions">
                     <colgroup>
                       <col className="c-pos" />
-                      <col className="c-in" />
+                      <col className="c-alloc" />
                       <col className="c-val" />
                       <col className="c-pnl" />
+                      <col className="c-in" />
                       <col className="c-px" />
+                      <col className="c-wk" />
                       <col className="c-lim" />
                     </colgroup>
                     <thead>
@@ -1043,8 +1085,10 @@ export default function DcaBookPage() {
                         <th aria-sort={ariaSort(sort, "coin")}>
                           {sortButton(sort, setSort, "coin", "Position")}
                         </th>
-                        <th className="r" aria-sort={ariaSort(sort, "added")}>
-                          {sortButton(sort, setSort, "added", "Invested")}
+                        <th
+                          title={`Each coin's share of the book's value, against its share of the weekly plan; amber when more than ${ALLOC_OFF} points off.`}
+                        >
+                          Allocation
                         </th>
                         <th className="r" aria-sort={ariaSort(sort, "value")}>
                           {sortButton(sort, setSort, "value", "Value")}
@@ -1052,7 +1096,11 @@ export default function DcaBookPage() {
                         <th className="r" aria-sort={ariaSort(sort, "pnl")}>
                           {sortButton(sort, setSort, "pnl", "P&L")}
                         </th>
+                        <th className="r" aria-sort={ariaSort(sort, "added")}>
+                          {sortButton(sort, setSort, "added", "Invested")}
+                        </th>
                         <th className="r">Price · avg buy</th>
+                        <th className="r">Weekly buy</th>
                         <th>Limit orders</th>
                       </tr>
                     </thead>
@@ -1097,7 +1145,21 @@ export default function DcaBookPage() {
                               {/* Plain figures per coin (owner, 17 Dec 2026): what went in, what
                                 it's worth, the result, the average against the price, and what
                                 waits in limit orders, all in the header's currency. */}
-                              <td className="r">{cash.whole(pos.added)}</td>
+                              <td>
+                                <Allocation
+                                  share={
+                                    Number(t.value) > 0 && pos.value !== null
+                                      ? (Number(pos.value) / Number(t.value)) * 100
+                                      : 0
+                                  }
+                                  target={
+                                    weeklyTotal > 0
+                                      ? ((weeklyOf.get(pos.coin) ?? 0) / weeklyTotal) * 100
+                                      : null
+                                  }
+                                  held={Number(pos.qty) > 0}
+                                />
+                              </td>
                               <td className="r">
                                 <b>
                                   <Live value={pos.value}>
@@ -1123,6 +1185,7 @@ export default function DcaBookPage() {
                                   </span>
                                 )}
                               </td>
+                              <td className="r">{cash.whole(pos.added)}</td>
                               <td className="r">
                                 {/* Two lines, as before: the price now, then the average bought at. */}
                                 <span className="dcb-px">
@@ -1135,6 +1198,13 @@ export default function DcaBookPage() {
                                   </small>
                                 </span>
                               </td>
+                              <td className="r">
+                                {weeklyOf.get(pos.coin) ? (
+                                  cash.whole(String(weeklyOf.get(pos.coin)))
+                                ) : (
+                                  <span className="muted">—</span>
+                                )}
+                              </td>
                               <td>
                                 <LimitWords
                                   orders={mine}
@@ -1146,7 +1216,7 @@ export default function DcaBookPage() {
                             </tr>
                             {opened && (
                               <tr className="cps-open-row">
-                                <td colSpan={6}>
+                                <td colSpan={8}>
                                   <OpenOrders
                                     orders={mine}
                                     now={nowPx}
@@ -1256,7 +1326,7 @@ export default function DcaBookPage() {
                       <tfoot>
                         <tr className="dcb-total">
                           <th scope="row">Total</th>
-                          <td className="r">{cash.whole(t.added)}</td>
+                          <td>100%</td>
                           <td className="r">
                             <b>{cash.whole(t.value)}</b>
                           </td>
@@ -1266,7 +1336,9 @@ export default function DcaBookPage() {
                               {t.pnlPct !== null && <small> ({pct1(t.pnlPct)})</small>}
                             </span>
                           </td>
+                          <td className="r">{cash.whole(t.added)}</td>
                           <td />
+                          <td className="r">{cash.whole(String(weeklyTotal))}</td>
                           <td />
                         </tr>
                       </tfoot>
