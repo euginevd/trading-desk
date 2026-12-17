@@ -1,3 +1,5 @@
+import { createContext } from "react";
+
 // The Dashboard's display currency (decision 30): AUD, USD, INR or BTC. The api values everything
 // in US dollars and sends each currency's units per dollar; the desk converts and formats here.
 
@@ -89,3 +91,10 @@ export function money(asked: Currency, rates: Partial<Record<string, string>> | 
     },
   };
 }
+
+// The currency picked in the header, with the rates it came with, for pages beyond the
+// Dashboard (the DCA book's tiles). US dollars until the header has read a total.
+export const DisplayCurrency = createContext<{
+  currency: Currency;
+  rates?: Partial<Record<string, string>>;
+}>({ currency: "USD" });

@@ -6,6 +6,7 @@ Profit and loss is judged against the money put in, net of what sales took out."
 import contextlib
 import json
 import math
+import os
 import re
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -14,7 +15,11 @@ from decimal import ROUND_FLOOR, Decimal
 from typing import Any, cast
 from zoneinfo import ZoneInfo
 
+import httpx
+
+from api import demo
 from api.binance import BinanceError, missing, plain, unknown
+from api.deposits import month_aud
 from api.locks import locked
 from api.market import QUOTE
 from api.trading import Refused, Trading, number
@@ -42,6 +47,7 @@ CANDLE_HOURS = 4
 COIN = re.compile(r"[A-Z0-9]{1,10}")
 MAX_PLAN_ORDERS = 12
 MAX_WEEKS = 520
+MAX_GOAL_AUD = 1_000_000
 
 
 # A DCA week is named by its Friday (the buying window opens Friday 7pm, Sydney, and closes
@@ -162,7 +168,16 @@ def parse_plan(body: dict[str, Any]) -> dict[str, Any]:
         if not isinstance(pct, int) or not 5 <= pct <= 95:  # noqa: PLR2004
             raise Refused("Each order's fill odds must be a whole number from 5 to 95.")
         orders.append({"coin": coin, "spend": plain(spend), "odds": pct})
-    return {"start": start.isoformat(), "weeks": weeks, "orders": orders}
+    plan: dict[str, Any] = {"start": start.isoformat(), "weeks": weeks, "orders": orders}
+    # The owner's monthly minimum in A$ (owner, 17 Dec 2026): what the Plan line measures
+    # against and what Buy this week works towards. Optional; empty or 0 clears it.
+    goal = body.get("goalAud")
+    if goal not in (None, "", 0, "0"):
+        amount = number(goal, "The monthly goal")
+        if amount > MAX_GOAL_AUD:
+            raise Refused(f"The monthly goal must be at most A${MAX_GOAL_AUD:,}.")
+        plan["goalAud"] = plain(amount)
+    return plan
 
 
 # Positions, from the filled part of every order, oldest first.
@@ -313,6 +328,9 @@ class DcaBook:
 
     def set_plan(self, body: dict[str, Any]) -> dict[str, Any]:
         plan = parse_plan(body)
+        old = self.plan() or {}
+        if "goalAud" not in body and old.get("goalAud"):
+            plan["goalAud"] = old["goalAud"]  # a save without the field keeps the goal
         self._store.set_setting(PLAN_KEY, json.dumps(plan))
         total = sum((Decimal(o["spend"]) for o in plan["orders"]), ZERO)
         self._audit.record("dca", "Plan", f"{plain(total)} a week for {plan['weeks']} weeks")
@@ -680,6 +698,17 @@ class DcaBook:
         ]
         return keys, [k for k in keys if k not in skipped]
 
+    def quote_funds(self) -> dict[str, str] | None:
+        """The account's USDC on Binance: free, and locked in open orders. None when Binance
+        can't be read."""
+        try:
+            row = next((b for b in self._binance.balances() if b["asset"] == QUOTE), None)
+        except BinanceError:
+            return None
+        free = Decimal(str(row["free"])) if row else ZERO
+        locked = Decimal(str(row.get("locked") or 0)) if row else ZERO
+        return {"free": plain(round(free, 2)), "locked": plain(round(locked, 2))}
+
     def free_for_dca(self) -> Decimal | None:
         """Free USDC on Binance less what the Trading account holds: what the DCA may spend
         without touching trading money. None when Binance can't be read."""
@@ -698,7 +727,8 @@ class DcaBook:
         Monday's close-out shows; nothing here places or cancels."""
         week, _ = week_of(self._now())
         target = self._shares()
-        _, weeks = self._plan_weeks()
+        keys, weeks = self._plan_weeks()
+        in_plan = set(keys)
         to_date = {c: t * len(weeks) for c, t in target.items()}
         bought: dict[str, Decimal] = {}
         waiting: dict[str, Decimal] = {}
@@ -708,8 +738,10 @@ class DcaBook:
                 continue
             coin = r["coin"]
             live = r["status"] in ("placing", "open")
-            # Every plan buy counts, whichever week placed it, a skipped one included.
-            bought[coin] = bought.get(coin, ZERO) + Decimal(r["executed_quote"])
+            # A buy in any of the plan's weeks counts, a skipped one included; one from before
+            # the plan's start doesn't (owner, 17 Dec 2026): it was bought against another plan.
+            if r["week"] in in_plan:
+                bought[coin] = bought.get(coin, ZERO) + Decimal(r["executed_quote"])
             if live:
                 left = max(Decimal(r["spend"] or "0") - Decimal(r["executed_quote"]), ZERO)
                 waiting[coin] = waiting.get(coin, ZERO) + left
@@ -972,19 +1004,23 @@ class DcaBook:
 
     # Check against Binance: every order tagged DCA- on Binance, against the book.
 
-    def _theirs(self, coins: list[str]) -> dict[str, dict[str, Any]]:
+    def _theirs(
+        self, coins: list[str], mine: frozenset[str] = frozenset()
+    ) -> dict[str, dict[str, Any]]:
+        """The book's orders on Binance: tagged DCA-, and those moved in from the Trading
+        account (TRD-…, decision 108) that the book holds; that account's others stay out."""
         found: dict[str, dict[str, Any]] = {}
         for coin in coins:
             for order in self._binance.all_orders(f"{coin}{QUOTE}"):
                 tag = str(order.get("clientOrderId", ""))
-                if tag.startswith(TAG):
+                if tag.startswith(TAG) or tag in mine:
                     found[tag] = order | {"coin": coin}
         return found
 
     def _both(self) -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, Any]]]:
         rows = {str(r["client_id"]): r for r in self._store.dca_orders() if not _never_placed(r)}
         coins = list(dict.fromkeys([*self.coins(), *(r["coin"] for r in rows.values())]))
-        return rows, self._theirs(coins)
+        return rows, self._theirs(coins, frozenset(rows))
 
     def check(self) -> dict[str, Any]:
         rows, theirs = self._both()
@@ -1097,16 +1133,22 @@ class DcaBook:
             prices, price_error = {}, error.message
         held = positions(rows, coins)
         views = [held[c].view(prices.get(c), rate) for c in coins]
+        month = self._month(plan, rows, rate)
         totals = self._totals(held, prices)
         now = self._now()
         key, friday = week_of(now)
+        funds = self.quote_funds()
         return {
             "quote": QUOTE,
+            # The whole account's USDC on Binance, as Binance reports it: free to spend, and
+            # locked in open limit orders (any order, not the DCA's alone). None if unreadable.
+            "funds": funds,
             "rate": plain(rate),
             "plan": plan,
             "positions": views,
             "totals": totals,
             "progress": self._progress(plan, rows, now),
+            "month": month,
             "week": {
                 "key": key,
                 "start": int(friday.timestamp() * 1000),
@@ -1142,6 +1184,52 @@ class DcaBook:
             "realised": plain(round(realised, 2)),
             "fees": plain(round(fees, 2)),
         }
+
+    def _month(
+        self, plan: dict[str, Any] | None, rows: list[dict[str, Any]], rate: Decimal
+    ) -> dict[str, Any]:
+        """This calendar month, Sydney time, against the monthly goal: the A$ deposited this
+        month (the deposits report's figures, decision 31), or, when Binance's deposits can't be
+        read, buys filled this month in A$ at each order's own rate; the days and weeks left,
+        and what a week needs to reach the goal, in the quote."""
+        now = datetime.fromtimestamp(self._now() / 1000, SYDNEY)
+        first = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+        nxt = (first + timedelta(days=32)).replace(day=1)
+        start_ms, end_ms = int(first.timestamp() * 1000), int(nxt.timestamp() * 1000)
+        deposited = self._deposited(now.date())
+        invested = deposited if deposited is not None else ZERO
+        for row in rows if deposited is None else []:
+            if row["side"] != "buy" or not start_ms <= int(row["updated"]) < end_ms:
+                continue
+            spent = Decimal(row["executed_quote"] or 0) + Decimal(row["fee_quote"] or 0)
+            invested += spent * Decimal(row.get("aud_rate") or rate)
+        days_left = (nxt.date() - now.date()).days  # today included
+        weeks_left = max(math.ceil(days_left / 7), 1)
+        goal = Decimal(plan["goalAud"]) if plan and plan.get("goalAud") else None
+        left = max(goal - invested, ZERO) if goal is not None else None
+        return {
+            "label": now.strftime("%B"),
+            "investedAud": plain(round(invested, 2)),
+            "basis": "deposits" if deposited is not None else "buys",
+            "goalAud": plain(goal) if goal is not None else None,
+            "leftAud": plain(round(left, 2)) if left is not None else None,
+            "daysLeft": days_left,
+            "weeksLeft": weeks_left,
+            # A week's buy, in the quote at today's rate, that reaches the goal by month end:
+            # rounded up to the next 10, so a round amount still gets there.
+            "weekNeeds": plain(Decimal(math.ceil(left / weeks_left / rate / 10) * 10))
+            if left is not None and left > ZERO and rate > ZERO
+            else None,
+        }
+
+    def _deposited(self, today: date) -> Decimal | None:
+        """This month's USDC deposits in A$; None when they can't be read."""
+        transport = httpx.MockTransport(demo.fx) if os.environ.get("DEMO") == "1" else None
+        try:
+            with httpx.Client(timeout=10, transport=transport) as fx:
+                return month_aud(self._binance, self._store.deposits_paid(), fx, today)
+        except (BinanceError, httpx.HTTPError, LookupError, ValueError, ArithmeticError):
+            return None
 
     @staticmethod
     def _progress(

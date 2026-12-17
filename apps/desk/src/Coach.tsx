@@ -163,13 +163,14 @@ function Hero({
   );
 }
 
-// This month's fiat deposits against the monthly cap, in one line: how much is in, the room left,
-// and the days until the cap starts again on the 1st.
+// This month's fiat deposits in one line: against the DCA's monthly goal when there is one (the
+// owner's floor, 17 Dec 2026), else against the cap; the room left and the days to the 1st.
 function DepositStrip({ deposits }: { deposits: CoachData["deposits"] }) {
-  if (!deposits.known || !deposits.capAud || !deposits.resetsOn) return null;
+  const goal = deposits.goalAud ? Number(deposits.goalAud) : 0;
+  const cap = deposits.capAud ? Number(deposits.capAud) : 0;
+  if (!deposits.known || !deposits.resetsOn || (!cap && !goal)) return null;
   const inMonth = Number(deposits.monthAud);
-  const cap = Number(deposits.capAud);
-  const pct = Math.min(100, (inMonth / cap) * 100);
+  const pct = Math.min(100, (inMonth / (goal || cap)) * 100);
   const reset = new Date(`${deposits.resetsOn}T00:00:00`);
   const month = new Date(reset.getFullYear(), reset.getMonth() - 1, 1).toLocaleString("en-AU", {
     month: "long",
@@ -179,22 +180,32 @@ function DepositStrip({ deposits }: { deposits: CoachData["deposits"] }) {
   const on = `${reset.getDate()} ${short} (${weekday})`;
   const days = deposits.daysLeft ?? 0;
   const span = `${days} ${days === 1 ? "day" : "days"}`;
+  const capNote = cap ? ` Cap ${km(cap)}.` : "";
+  const room = Number(deposits.leftAud ?? 0);
   const state = deposits.overAud
     ? {
         tone: "is-over",
         words: `Exceeded the cap by ${km(Number(deposits.overAud))}. The next month starts ${on}, in ${span}.`,
       }
-    : Number(deposits.leftAud) <= 0
+    : cap && room <= 0
       ? { tone: "is-full", words: `Cap reached. Next deposit from ${on}, in ${span}.` }
-      : {
-          tone: "",
-          words: `${km(Number(deposits.leftAud))} of room, ${span} left in ${month}.`,
-        };
+      : goal && inMonth < goal
+        ? { tone: "", words: `${km(goal - inMonth)} to go, ${span} left in ${month}.${capNote}` }
+        : goal
+          ? {
+              tone: "",
+              words: `Goal reached ✓${cap ? ` ${km(room)} of room under the ${km(cap)} cap.` : ""}`,
+            }
+          : { tone: "", words: `${km(room)} of room, ${span} left in ${month}.` };
   return (
     <section className={`dash-deposits ${state.tone}`} aria-label={`${month} deposits`}>
       <span className="dash-deposits-label">{month} deposits</span>
       <b className="num">
-        {km(inMonth)} <span className="muted">of {km(cap)}</span>
+        {km(inMonth)}{" "}
+        <span className="muted">
+          of {km(goal || cap)}
+          {goal ? " goal" : ""}
+        </span>
       </b>
       <i className="dash-deposits-bar" aria-hidden="true">
         <span style={{ width: `${pct}%` }} />

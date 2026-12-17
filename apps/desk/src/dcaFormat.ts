@@ -112,6 +112,7 @@ export const SOURCE: Record<DcaOrder["source"], string> = {
   "buy-back": "Buy-back",
   desk: "By hand",
   imported: "From Binance",
+  moved: "From Trades",
 };
 
 // What each source means, for its tooltip.
@@ -123,6 +124,7 @@ export const SOURCE_WHY: Record<DcaOrder["source"], string> = {
   "buy-back": "Buying back what a trim sold, at a lower price",
   desk: "An order you placed yourself on the desk",
   imported: "Found on Binance and added to the book",
+  moved: "Bought by the Trading account, moved into the book when the two merged (decision 108)",
 };
 
 export const STATUS: Record<DcaOrder["status"], string> = {

@@ -2154,14 +2154,18 @@ dialog.dco-drawer {
 }
 .dcb-figs {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
   margin: 18px 0 0;
 }
 @media (max-width: 720px) {
   .dcb-figs {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
   }
+}
+.dcb-figs .dcb-pct {
+  font-size: 15px;
+  font-weight: 500;
 }
 .dcb-figs > div {
   padding: 14px 16px;
@@ -3223,4 +3227,155 @@ dialog.dcw-close .dlg-btns .btn {
 }
 .dcb-mixp-head .dcb-plan-actions {
   font-size: 13px;
+}
+
+/* The positions table's Limit orders cell: count and money, then the closest price. */
+.dcb-limits {
+  display: flex;
+  flex-direction: column;
+  padding-left: 16px;
+}
+
+/* The Plan in one line, its buttons on the right; what needs doing in the waiting colour. */
+.dcb-planline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+.dcb-planline p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.dcb-planline p > b:first-child {
+  color: var(--text);
+}
+.dcb-planline .dcb-plan-due {
+  color: var(--wait);
+  font-weight: 600;
+}
+
+/* The positions table: fixed columns so the figures sit evenly (owner, 17 Dec 2026). */
+.dcb-postable {
+  table-layout: fixed;
+  min-width: 980px;
+}
+.dcb-postable .c-pos {
+  width: 15%;
+}
+.dcb-postable .c-alloc {
+  width: 12%;
+}
+.dcb-postable .c-val,
+.dcb-postable .c-in,
+.dcb-postable .c-wk {
+  width: 9%;
+}
+.dcb-postable .c-pnl {
+  width: 13%;
+}
+.dcb-postable .c-px {
+  width: 13%;
+}
+.dcb-postable .c-lim {
+  width: 20%;
+}
+/* Without the Limit orders column the rest share its room. */
+.dcb-postable:not(:has(.c-lim)) {
+  min-width: 820px;
+}
+.dcb-postable th.r,
+.dcb-postable td.r {
+  padding-right: 20px;
+}
+.dcb-postable .dcb-total th,
+.dcb-postable .dcb-total td {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  border-bottom: 0;
+  color: var(--text);
+  font-weight: 600;
+  text-align: left;
+}
+.dcb-postable .dcb-total td.r {
+  text-align: right;
+}
+
+/* The month against the goal: a line, then a thin bar with what's left. */
+.dcb-goal {
+  flex: 1 1 420px;
+  min-width: 0;
+}
+.dcb-goal .dcb-goal-fig {
+  color: var(--text);
+}
+.dcb-goal-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  font-size: 13px;
+}
+.dcb-goal-bar {
+  flex: 1 1 auto;
+  max-width: 420px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line);
+  overflow: hidden;
+}
+.dcb-goal-bar i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+.dcb-goal-bar i.is-met {
+  background: var(--up);
+}
+.dcb-goal-pct {
+  color: var(--text);
+  font-weight: 600;
+}
+.dcb-px {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+/* Allocation: the share, a thin bar with a tick at the target, the target under it. */
+.dcb-alloc {
+  display: flex;
+  flex-direction: column;
+}
+.dcb-alloc-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.dcb-alloc-bar {
+  position: relative;
+  flex: 1 1 auto;
+  max-width: 70px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line);
+}
+.dcb-alloc-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--accent);
+}
+.dcb-alloc-bar i.is-off {
+  background: var(--wait);
+}
+.dcb-alloc-bar em {
+  position: absolute;
+  top: -3px;
+  width: 2px;
+  height: 10px;
+  margin-left: -1px;
+  background: var(--text);
 }

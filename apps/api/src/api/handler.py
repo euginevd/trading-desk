@@ -1427,6 +1427,9 @@ def _coach(s: Services, *, write: bool) -> dict[str, Any]:
         last_plan=s.signals.last,
     )
     facts["week"] = _week(s, plan)
+    # The DCA's monthly goal beside the cap (owner, 17 Dec 2026): at least this much a month.
+    dca_plan = DcaBook(Trading(s.binance, s.store, s.audit)).plan() or {}
+    facts["deposits"]["goalAud"] = dca_plan.get("goalAud")
     raw = s.store.setting(coach.CACHE_KEY, "")
     kept: dict[str, Any] | None = json.loads(raw) if raw else None
     # Only the model's words are kept: the plain ones are tried again next time.

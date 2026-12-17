@@ -2,8 +2,8 @@
 // progress under it, and for the Positions table each coin's plan to date and its price strip in
 // small (the cards are gone, 21 Nov 2026: the table carries the strip as its Limits column).
 import type { ReactNode } from "react";
-import { FoldHead, useFold } from "./Fold";
 import { isOpen, roundPrice, wholeDollars } from "./dcaFormat";
+import type { Money } from "./money";
 import type { DcaBook, DcaPosition } from "./types";
 
 // A colour per coin, for the Mix and a card's top edge; others take the palette in order.
@@ -65,96 +65,73 @@ export function WeekBar({ book, coin }: { book: DcaBook; coin: string }) {
   );
 }
 
-// The Plan (decision 96): the plan to date's money as one bar, bought, in open limits and with
-// no order yet, the same split as the Dashboard's Weekly DCA; a line only when something needs
-// doing; and the 3-year plan's progress. The held split by value is left out: for a DCA that
-// buys a fixed split it only shows which limits filled first.
-// The plan's length from its weeks: "3-year plan" on whole years, else "59-week plan".
-const planLength = (weeks: number) =>
-  weeks % 52 === 0 ? `${weeks / 52}-year plan` : `${weeks}-week plan`;
-
-// actions: Buy this week and Edit, on the panel's head (owner, 21 Nov 2026).
-export function PlanPanel({ book, actions }: { book: DcaBook; actions?: ReactNode }) {
-  const [open, toggle] = useFold("dcb-plan");
-  const st = book.week.state;
-  const planned = Number(st.planned);
-  const bought = Number(st.bought);
-  const waiting = Number(st.waiting);
-  const toPlace = Number(st.toPlace);
-  const deposit = Number(st.needsDeposit);
-  const whole = Math.max(planned, bought + waiting + toPlace) || 1;
-  const of = (n: number) => `${Math.min(100, (n / whole) * 100)}%`;
-  const short = Object.entries(st.toPlaceByCoin).filter(([, v]) => Number(v) >= 10);
-  const words = [
-    short.length
-      ? `${short.map(([c, v]) => `${c} ${wholeDollars(v)}`).join(", ")} still to place.`
-      : "",
-    deposit > 0 ? `${wholeDollars(deposit)} waits for a deposit.` : "",
-    st.skipped ? "This week is skipped." : "",
-  ]
-    .filter(Boolean)
-    .join(" ");
-  const p = book.progress;
+// The Plan as the month against the monthly goal (owner, 17 Dec 2026): invested this month in
+// A$ at each buy's own rate, one bar, and what's left over the days left. The goal is set in A$
+// and shown in the header's currency through today's A$ rate. Buy this week and Edit on the right.
+export function PlanPanel({
+  book,
+  actions,
+  cash,
+  audPerUsd,
+}: {
+  book: DcaBook;
+  actions?: ReactNode;
+  cash: Money;
+  audPerUsd: number; // A$ per US$, the rate the header uses
+}) {
+  const aud = (v: string | number) => cash.whole(Number(v) / (audPerUsd || 1));
+  const m = book.month;
+  const goal = m?.goalAud ? Number(m.goalAud) : 0;
+  const invested = m ? Number(m.investedAud) : 0;
+  const share = goal > 0 ? Math.min(100, (invested / goal) * 100) : 0;
+  const met = goal > 0 && invested >= goal;
+  const left = Number(m?.leftAud ?? 0);
+  const days = m?.daysLeft ?? 0;
+  const word = m?.basis === "buys" ? "invested" : "deposited";
   return (
-    <section className={`dcb-mixp${open ? "" : " is-folded"}`} aria-labelledby="dcb-plan-title">
-      <div className="dcb-mixp-head">
-        <FoldHead
-          id="dcb-plan"
-          open={open}
-          onToggle={toggle}
-          title="Plan"
-          summary={`${p ? `Week ${p.week} of ${p.weeks} · ` : ""}${wholeDollars(bought)} of ${wholeDollars(planned)} bought`}
-        />
-        {actions && <span className="dcb-plan-actions">{actions}</span>}
-      </div>
-      {open && (
-        <div id="dcb-plan-body">
-          <div
-            className="dcb-plan-bar"
-            role="img"
-            aria-label={`${wholeDollars(bought)} bought, ${wholeDollars(waiting)} in open limits and ${wholeDollars(toPlace)} with no order yet, of ${wholeDollars(planned)} planned to date.`}
-          >
-            <i className="is-bought" style={{ width: of(bought) }} />
-            <i className="is-limits" style={{ width: of(waiting) }} />
-          </div>
-          <dl className="dcb-plan-figs num">
-            <div>
-              <dt>
-                <i className="is-bought" /> Bought
-              </dt>
-              <dd>{wholeDollars(bought)}</dd>
-            </div>
-            <div>
-              <dt>
-                <i className="is-limits" /> In open limits
-              </dt>
-              <dd>{wholeDollars(waiting)}</dd>
-            </div>
-            <div>
-              <dt>
-                <i /> No order yet
-              </dt>
-              <dd>{wholeDollars(toPlace)}</dd>
-            </div>
-          </dl>
-          {words && <p className="dcb-plan-say">{words}</p>}
-          {p && (
-            <div className="dcb-plan3 num">
-              <span>{planLength(p.weeks)}</span>
-              <span className="dcb-plan3-bar" aria-hidden="true">
-                <i
-                  style={{
-                    width: `${Number(p.planTotal) > 0 ? Math.min(100, (Number(p.onPlan) / Number(p.planTotal)) * 100) : 0}%`,
-                  }}
-                />
-              </span>
-              <span>
-                {wholeDollars(p.onPlan)} of {wholeDollars(p.planTotal)}
-              </span>
-            </div>
+    <section className="dcb-mixp dcb-planline" aria-label="Plan">
+      <div className="dcb-goal">
+        <p className="num">
+          <b>{m?.label ?? "This month"}</b>
+          {goal > 0 ? (
+            <>
+              {" · "}
+              <b className="dcb-goal-fig">
+                {aud(invested)} of {aud(goal)}
+              </b>{" "}
+              {word}
+              {/* The goal is set in A$: named so when the header shows another currency. */}
+              {cash.currency !== "AUD" && (
+                <span className="muted"> (A${Math.round(goal).toLocaleString("en-AU")} goal)</span>
+              )}
+            </>
+          ) : (
+            <> · {aud(invested)} {word} · set a monthly goal under Edit</>
           )}
-        </div>
-      )}
+        </p>
+        {goal > 0 && (
+          <div className="dcb-goal-row num">
+            <span
+              className="dcb-goal-bar"
+              role="img"
+              aria-label={`${Math.round(share)}% of the monthly goal`}
+            >
+              <i className={met ? "is-met" : ""} style={{ width: `${share}%` }} />
+            </span>
+            <span className="dcb-goal-pct">{Math.round(share)}%</span>
+            <span className={met ? "up" : "dcb-plan-due"}>
+              {met
+                ? `goal reached ✓${invested > goal ? ` · +${aud(invested - goal)} over` : ""}`
+                : `${aud(left)} to go in ${days} ${days === 1 ? "day" : "days"}${
+                    m && m.weeksLeft > 0
+                      ? `, about ${aud(Math.ceil(left / m.weeksLeft / 10) * 10)} a week`
+                      : ""
+                  }`}
+            </span>
+          </div>
+        )}
+      </div>
+      {actions && <span className="dcb-plan-actions">{actions}</span>}
     </section>
   );
 }

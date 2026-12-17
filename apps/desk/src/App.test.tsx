@@ -216,7 +216,7 @@ describe("side panel", () => {
     expect(within(tabs).getByRole("link", { name: "Swing bots" }).getAttribute("href")).toBe(
       "#/bots",
     );
-    expect(within(tabs).queryByRole("link", { name: "Weekly DCA" })).toBeNull();
+    expect(within(tabs).queryByRole("link", { name: "Trade" })).toBeNull();
     expect(screen.queryByText(/Rebalancing/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Expand side panel" }));
   });
@@ -231,7 +231,7 @@ describe("Trade page", () => {
     // Looked up each time: the page remounts when the tab changes (it's keyed by page).
     const tab = (name: string) =>
       within(screen.getByRole("navigation", { name: "Trade" })).getByRole("link", { name });
-    expect(tab("Weekly DCA").getAttribute("aria-current")).toBe("page");
+    expect(tab("Trade").getAttribute("aria-current")).toBe("page");
     expect(tab("Trades").getAttribute("href")).toBe("#/trades");
     const nav = screen.getByRole("navigation", { name: "Main" });
     expect(within(nav).getByRole("link", { name: "Trade" }).getAttribute("aria-current")).toBe(

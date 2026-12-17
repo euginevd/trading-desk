@@ -788,6 +788,7 @@ export interface Coach {
     usedPct: string | null;
     resetsOn?: string; // the 1st of next month, when the cap starts again
     daysLeft?: number;
+    goalAud?: string | null; // the DCA's monthly goal: at least this much a month
     lesson: ProfileLesson | null;
   };
   keyPoints: KeyPoint[];
@@ -1180,11 +1181,26 @@ export interface TelegramSettings {
 
 // The DCA book (TODO 11): five lifelong positions fed only by orders placed from the desk.
 export type DcaSource =
-  "weekly" | "named" | "close-out" | "trim" | "buy-back" | "desk" | "imported";
+  "weekly" | "named" | "close-out" | "trim" | "buy-back" | "desk" | "imported" | "moved";
 export interface DcaPlan {
   start: string;
   weeks: number;
   orders: { coin: string; spend: string; odds: number }[];
+  /** The monthly minimum in A$ the Plan line measures against. */
+  goalAud?: string;
+}
+/** This calendar month (Sydney) against the monthly goal; amounts in A$ but weekNeeds. */
+export interface DcaMonth {
+  label: string;
+  /** A$ deposited this month; buys filled this month when deposits can't be read. */
+  investedAud: string;
+  basis?: "deposits" | "buys";
+  goalAud: string | null;
+  leftAud: string | null;
+  daysLeft: number;
+  weeksLeft: number;
+  /** A week's buy, in the quote, that reaches the goal by month end. */
+  weekNeeds: string | null;
 }
 export interface DcaOrder {
   ref: string;
@@ -1259,6 +1275,9 @@ export interface DcaBook {
   next: { key: string; start: number; closeOut: number };
   orders: DcaOrder[];
   priceError: string | null;
+  month?: DcaMonth;
+  /** The account's USDC on Binance: free, and locked in open orders; null if unreadable. */
+  funds?: { free: string; locked: string } | null;
 }
 // This week against the plan, whichever button placed its buys (TODO 28).
 // The plan as a running total (decision 96): every plan week adds its amount (skipped weeks
