@@ -575,7 +575,7 @@ function saveFlag(key: string, open: boolean) {
 
 // ---------------------------------------------------------------- the page
 
-type DcaSort = "coin" | "added" | "value" | "pnl";
+type DcaSort = "coin" | "alloc" | "added" | "value" | "pnl";
 type SortState = { key: DcaSort; down: boolean } | null;
 
 // A coin's open limit orders in words: how many buys, how much, and the closest one's distance
@@ -665,7 +665,7 @@ function sortedPositions(list: DcaPosition[], sort: SortState): DcaPosition[] {
       ? p.coin
       : sort.key === "added"
         ? Number(p.added)
-        : sort.key === "value"
+        : sort.key === "value" || sort.key === "alloc" // a share of the total: value's order
           ? Number(p.value ?? 0)
           : p.pnlPct === null
             ? -Infinity
@@ -1086,9 +1086,10 @@ export default function DcaBookPage() {
                           {sortButton(sort, setSort, "coin", "Position")}
                         </th>
                         <th
+                          aria-sort={ariaSort(sort, "alloc")}
                           title={`Each coin's share of the book's value, against its share of the weekly plan; amber when more than ${ALLOC_OFF} points off.`}
                         >
-                          Allocation
+                          {sortButton(sort, setSort, "alloc", "Allocation")}
                         </th>
                         <th className="r" aria-sort={ariaSort(sort, "value")}>
                           {sortButton(sort, setSort, "value", "Value")}
