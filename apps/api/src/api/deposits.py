@@ -67,6 +67,42 @@ def _rate_on(rates: dict[str, Decimal], day: str) -> Decimal | None:
     return rates[min(rates)] if rates else None
 
 
+def _aud_of(amount: Decimal, known: str | None, rate: Decimal | None) -> tuple[Decimal | None, str]:
+    """One deposit in AUD and how it's known: what was paid, a whole chunk, an estimate."""
+    if known is not None:
+        return Decimal(known), "paid"
+    if rate is None:
+        return None, "unknown"
+    aud = (amount * rate).quantize(Decimal("0.01"))
+    # Deposits go in whole A$1,000s: the ECB's rate lands near one, not on it.
+    whole = (aud / CHUNK_AUD).quantize(Decimal(1)) * CHUNK_AUD
+    if whole > 0 and abs(aud - whole) <= whole * CHUNK_NEAR:
+        return whole, "chunk"
+    return aud, "estimate"
+
+
+def _day_of(row: dict[str, Any]) -> str:
+    """The Sydney day a deposit landed, as YYYY-MM-DD."""
+    when = datetime.fromtimestamp(int(row["insertTime"]) / 1000, UTC).astimezone(SYDNEY)
+    return when.date().isoformat()
+
+
+def month_aud(binance: Binance, paid: dict[str, str], fx: httpx.Client, today: date) -> Decimal:
+    """This calendar month's USDC deposits in AUD, Sydney time, the same way the report counts
+    them (decision 31). A deposit whose AUD can't be had counts as nothing."""
+    first = today.replace(day=1)
+    found = binance.deposits(COIN, _ms(first), _ms(today + timedelta(days=1)) - 1)
+    rows = [(_day_of(row), row) for row in found if _day_of(row) >= first.isoformat()]
+    unpaid = any(amount_key(row["amount"]) not in paid for _, row in rows)
+    rates = aud_by_day(fx, first - timedelta(days=7), today) if unpaid else {}
+    total = Decimal(0)
+    for day, row in rows:
+        rate = _rate_on(rates, day)
+        aud, _ = _aud_of(Decimal(str(row["amount"])), paid.get(amount_key(row["amount"])), rate)
+        total += aud or Decimal(0)
+    return total
+
+
 def report(
     binance: Binance,
     paid: dict[str, str],
@@ -97,18 +133,8 @@ def report(
         when = datetime.fromtimestamp(int(row["insertTime"]) / 1000, UTC).astimezone(SYDNEY)
         day = when.date().isoformat()
         amount = Decimal(str(row["amount"]))
-        known = paid.get(amount_key(row["amount"]))
         rate = _rate_on(rates, day)
-        if known is not None:
-            aud, basis = Decimal(known), "paid"
-        elif rate is not None:
-            aud, basis = (amount * rate).quantize(Decimal("0.01")), "estimate"
-            # Deposits go in whole A$1,000s: the ECB's rate lands near one, not on it.
-            whole = (aud / CHUNK_AUD).quantize(Decimal(1)) * CHUNK_AUD
-            if whole > 0 and abs(aud - whole) <= whole * CHUNK_NEAR:
-                aud, basis = whole, "chunk"
-        else:
-            aud, basis = None, "unknown"
+        aud, basis = _aud_of(amount, paid.get(amount_key(row["amount"])), rate)
         month = day[:7]
         if month in months and aud is not None:
             usdc_in[month] += amount

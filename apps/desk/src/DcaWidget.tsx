@@ -300,8 +300,9 @@ export default function DcaWidget({ now: given }: { now?: number }) {
           )}
           {live && (
             <p className="dcw-sub">
-              Plan to date: {state.weeks} {state.weeks === 1 ? "week" : "weeks"} × $
-              {whole(Number(state.weekly))}.{" "}
+              {state.weeks === 1
+                ? `This week's plan: $${whole(Number(state.weekly))}.`
+                : `Plan to date: ${state.weeks} weeks × $${whole(Number(state.weekly))}.`}{" "}
               {state.skipped ? (
                 "This week is skipped."
               ) : remaining > 0 ? (
@@ -348,7 +349,7 @@ export default function DcaWidget({ now: given }: { now?: number }) {
             {deposit > 0 && (
               <p className="dcw-deposit num">
                 ${whole(deposit)} of it waits for a deposit: Binance has too little free{" "}
-                {book.quote} outside the Trading account.
+                {book.quote}.
               </p>
             )}
           </div>

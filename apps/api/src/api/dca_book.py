@@ -6,6 +6,7 @@ Profit and loss is judged against the money put in, net of what sales took out."
 import contextlib
 import json
 import math
+import os
 import re
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -14,7 +15,11 @@ from decimal import ROUND_FLOOR, Decimal
 from typing import Any, cast
 from zoneinfo import ZoneInfo
 
+import httpx
+
+from api import demo
 from api.binance import BinanceError, missing, plain, unknown
+from api.deposits import month_aud
 from api.locks import locked
 from api.market import QUOTE
 from api.trading import Refused, Trading, number
@@ -722,7 +727,8 @@ class DcaBook:
         Monday's close-out shows; nothing here places or cancels."""
         week, _ = week_of(self._now())
         target = self._shares()
-        _, weeks = self._plan_weeks()
+        keys, weeks = self._plan_weeks()
+        in_plan = set(keys)
         to_date = {c: t * len(weeks) for c, t in target.items()}
         bought: dict[str, Decimal] = {}
         waiting: dict[str, Decimal] = {}
@@ -732,8 +738,10 @@ class DcaBook:
                 continue
             coin = r["coin"]
             live = r["status"] in ("placing", "open")
-            # Every plan buy counts, whichever week placed it, a skipped one included.
-            bought[coin] = bought.get(coin, ZERO) + Decimal(r["executed_quote"])
+            # A buy in any of the plan's weeks counts, a skipped one included; one from before
+            # the plan's start doesn't (owner, 17 Dec 2026): it was bought against another plan.
+            if r["week"] in in_plan:
+                bought[coin] = bought.get(coin, ZERO) + Decimal(r["executed_quote"])
             if live:
                 left = max(Decimal(r["spend"] or "0") - Decimal(r["executed_quote"]), ZERO)
                 waiting[coin] = waiting.get(coin, ZERO) + left
@@ -1180,15 +1188,17 @@ class DcaBook:
     def _month(
         self, plan: dict[str, Any] | None, rows: list[dict[str, Any]], rate: Decimal
     ) -> dict[str, Any]:
-        """This calendar month, Sydney time, against the monthly goal: buys filled this month in
-        A$ at each order's own rate (the rate when it was placed; today's if it has none), the
-        days and weeks left, and what a week needs to reach the goal, in the quote."""
+        """This calendar month, Sydney time, against the monthly goal: the A$ deposited this
+        month (the deposits report's figures, decision 31), or, when Binance's deposits can't be
+        read, buys filled this month in A$ at each order's own rate; the days and weeks left,
+        and what a week needs to reach the goal, in the quote."""
         now = datetime.fromtimestamp(self._now() / 1000, SYDNEY)
         first = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
         nxt = (first + timedelta(days=32)).replace(day=1)
         start_ms, end_ms = int(first.timestamp() * 1000), int(nxt.timestamp() * 1000)
-        invested = ZERO
-        for row in rows:
+        deposited = self._deposited(now.date())
+        invested = deposited if deposited is not None else ZERO
+        for row in rows if deposited is None else []:
             if row["side"] != "buy" or not start_ms <= int(row["updated"]) < end_ms:
                 continue
             spent = Decimal(row["executed_quote"] or 0) + Decimal(row["fee_quote"] or 0)
@@ -1200,6 +1210,7 @@ class DcaBook:
         return {
             "label": now.strftime("%B"),
             "investedAud": plain(round(invested, 2)),
+            "basis": "deposits" if deposited is not None else "buys",
             "goalAud": plain(goal) if goal is not None else None,
             "leftAud": plain(round(left, 2)) if left is not None else None,
             "daysLeft": days_left,
@@ -1210,6 +1221,15 @@ class DcaBook:
             if left is not None and left > ZERO and rate > ZERO
             else None,
         }
+
+    def _deposited(self, today: date) -> Decimal | None:
+        """This month's USDC deposits in A$; None when they can't be read."""
+        transport = httpx.MockTransport(demo.fx) if os.environ.get("DEMO") == "1" else None
+        try:
+            with httpx.Client(timeout=10, transport=transport) as fx:
+                return month_aud(self._binance, self._store.deposits_paid(), fx, today)
+        except (BinanceError, httpx.HTTPError, LookupError, ValueError, ArithmeticError):
+            return None
 
     @staticmethod
     def _progress(

@@ -788,6 +788,7 @@ export interface Coach {
     usedPct: string | null;
     resetsOn?: string; // the 1st of next month, when the cap starts again
     daysLeft?: number;
+    goalAud?: string | null; // the DCA's monthly goal: at least this much a month
     lesson: ProfileLesson | null;
   };
   keyPoints: KeyPoint[];
@@ -1191,7 +1192,9 @@ export interface DcaPlan {
 /** This calendar month (Sydney) against the monthly goal; amounts in A$ but weekNeeds. */
 export interface DcaMonth {
   label: string;
+  /** A$ deposited this month; buys filled this month when deposits can't be read. */
   investedAud: string;
+  basis?: "deposits" | "buys";
   goalAud: string | null;
   leftAud: string | null;
   daysLeft: number;

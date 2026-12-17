@@ -386,9 +386,9 @@ describe("DCA book page", () => {
     const value = (await screen.findByText("DCA value")).parentElement as HTMLElement;
     expect(value.textContent).toContain("A$40"); // 20.16 US$ at 2 A$ a dollar
     expect(value.textContent).toContain("of A$40 put in");
-    // The month against the goal: A$ invested of the goal, a bar, and what's left.
+    // The month against the goal: A$ deposited against the goal, a bar, and what's left.
     const plan = screen.getByRole("region", { name: "Plan" });
-    expect(plan.textContent).toContain("December · A$1,200 of A$5,000 invested");
+    expect(plan.textContent).toContain("December · A$1,200 of A$5,000 deposited");
     expect(plan.textContent).toContain("24%");
     expect(plan.textContent).toContain("A$3,800 to go in 15 days, about A$1,270 a week");
     const pnl = screen.getByText("P&L", { selector: "dt" }).parentElement as HTMLElement;

@@ -158,6 +158,14 @@ describe("the Dashboard", () => {
     expect(strip.textContent).toContain("A$1.8K of room, 14 days left in November.");
   });
 
+  it("measures the month against the DCA's goal when there is one, the cap named after", async () => {
+    coach = { ...down, pending: false, deposits: { ...down.deposits, goalAud: "5000" } };
+    render(<CoachPage />);
+    const strip = await screen.findByRole("region", { name: "November deposits" });
+    expect(strip.textContent).toContain("A$4.2K of A$5K goal");
+    expect(strip.textContent).toContain("A$800 to go, 14 days left in November. Cap A$6K.");
+  });
+
   it("marks a month over the cap quietly, with by how much", async () => {
     coach = {
       ...down,

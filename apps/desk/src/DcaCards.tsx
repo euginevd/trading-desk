@@ -87,6 +87,7 @@ export function PlanPanel({
   const met = goal > 0 && invested >= goal;
   const left = Number(m?.leftAud ?? 0);
   const days = m?.daysLeft ?? 0;
+  const word = m?.basis === "buys" ? "invested" : "deposited";
   return (
     <section className="dcb-mixp dcb-planline" aria-label="Plan">
       <div className="dcb-goal">
@@ -98,14 +99,14 @@ export function PlanPanel({
               <b className="dcb-goal-fig">
                 {aud(invested)} of {aud(goal)}
               </b>{" "}
-              invested
+              {word}
               {/* The goal is set in A$: named so when the header shows another currency. */}
               {cash.currency !== "AUD" && (
                 <span className="muted"> (A${Math.round(goal).toLocaleString("en-AU")} goal)</span>
               )}
             </>
           ) : (
-            <> · {aud(invested)} invested · set a monthly goal under Edit</>
+            <> · {aud(invested)} {word} · set a monthly goal under Edit</>
           )}
         </p>
         {goal > 0 && (

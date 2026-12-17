@@ -1106,10 +1106,7 @@ export default function DcaBookPage() {
                             ? Number(pos.value) / Number(pos.qty)
                             : Number(pos.price ?? 0) || null;
                         const mine = book.orders.filter((o) => o.coin === pos.coin);
-                        // Filled buys only: cancelled orders bought nothing (owner, 17 Dec 2026).
-                        const buys = mine.filter(
-                          (o) => o.side === "buy" && Number(o.filledQty) > 0,
-                        ).length;
+                        // Under the name, the quantity held: no age or buy count (owner, 17 Dec 2026).
                         return (
                           <Fragment key={pos.coin}>
                             {/* The whole row opens the coin: the name's button is stretched over it
@@ -1129,8 +1126,10 @@ export default function DcaBookPage() {
                                     coin={pos.coin}
                                     kind=""
                                     since={pos.since}
-                                    extra={
-                                      buys ? `${buys} ${buys === 1 ? "buy" : "buys"}` : undefined
+                                    sub={
+                                      Number(pos.qty) > 0
+                                        ? `${qty(pos.qty)} ${pos.coin}`
+                                        : "nothing bought yet"
                                     }
                                   />
                                 </button>

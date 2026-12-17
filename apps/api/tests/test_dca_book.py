@@ -1,4 +1,5 @@
 import json
+import sqlite3
 from collections.abc import Generator, Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime
@@ -197,6 +198,18 @@ def test_the_week_counts_every_buy_whichever_button_placed_it(book: DcaBook) -> 
     assert [o["coin"] for o in state["open"]] == ["ETH"]
     assert state["toPlaceByCoin"] == {"BTC": "40"}  # SOL bought, ETH waiting, cents ignored
     assert Decimal(state["bought"]) > 0
+
+
+def test_a_buy_from_before_the_plans_start_doesnt_count_toward_it(
+    book: DcaBook, tmp_path: Path
+) -> None:
+    # Owner, 17 Dec 2026: an old plan's buys made the new plan look half done.
+    placed = book.place({"coin": "SOL", "spend": "20", "kind": "market", "source": "desk"})
+    with sqlite3.connect(tmp_path / "desk.sqlite") as db:  # long before the plan's 6 Nov start
+        db.execute("UPDATE dca_orders SET week = '26W40' WHERE ref = ?", (placed["ref"],))
+    state = book.week_state()
+    assert "SOL" not in state["boughtByCoin"]
+    assert state["toPlaceByCoin"]["SOL"] == "20"
 
 
 def test_close_out_buys_open_limits_and_what_was_never_placed(book: DcaBook) -> None:
@@ -508,17 +521,23 @@ def test_dca_take_profit_sells_as_trims_and_add_funds_places_limits(book: DcaBoo
         moves.add_preview({"coin": "DOGE", "total": "20"})
 
 
-def test_the_month_counts_this_months_buys_in_aud_against_the_goal(book: DcaBook) -> None:
+def test_the_month_counts_this_months_deposits_in_aud_against_the_goal(
+    book: DcaBook, monkeypatch: pytest.MonkeyPatch
+) -> None:
     month = book.view()["month"]
     assert month["label"] == "November"
+    assert month["basis"] == "deposits"
+    assert month["investedAud"] == "0"  # the demo's deposits landed in October and August
     assert month["goalAud"] is None  # no goal set: nothing to measure against
     assert month["weekNeeds"] is None
     book.set_plan(PLAN | {"goalAud": "5000"})
+    day = 86_400_000
+    monkeypatch.setattr(demo, "DEPOSITS", [*demo.DEPOSITS, ("700.5", demo.NOW_MS - day)])
+    book.store.set_deposit_paid("700.5", "1000")
     placed = book.place({"coin": "BTC", "spend": "20", "kind": "market", "source": "named"})
     assert placed["status"] == "filled"
     month = book.view()["month"]
-    spent = Decimal(placed["filledQuote"])
-    assert Decimal(month["investedAud"]) == round(spent * Decimal("1.5"), 2)  # its own rate
+    assert month["investedAud"] == "1000"  # what was paid in, not what was bought
     assert month["goalAud"] == "5000"
     assert month["daysLeft"] == 24  # 7 to 30 November, today included
     assert month["weeksLeft"] == 4
@@ -531,3 +550,19 @@ def test_the_month_counts_this_months_buys_in_aud_against_the_goal(book: DcaBook
     assert book.view()["month"]["goalAud"] == "5000"
     with pytest.raises(Refused, match="monthly goal"):
         book.set_plan(PLAN | {"goalAud": "-5"})
+
+
+def test_the_month_falls_back_to_buys_when_deposits_cant_be_read(
+    book: DcaBook, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    book.set_plan(PLAN | {"goalAud": "5000"})
+    placed = book.place({"coin": "BTC", "spend": "20", "kind": "market", "source": "named"})
+
+    def unreadable(*_a: object) -> list[dict[str, Any]]:
+        raise BinanceError(0, "Binance didn't answer.")
+
+    monkeypatch.setattr(book.binance, "deposits", unreadable)
+    month = book.view()["month"]
+    assert month["basis"] == "buys"
+    spent = Decimal(placed["filledQuote"])
+    assert Decimal(month["investedAud"]) == round(spent * Decimal("1.5"), 2)  # its own rate
