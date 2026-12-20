@@ -39,7 +39,7 @@ jobs:
               # A desk test changes the README's test count, which the python job checks.
               apps/desk/src/*.test.*) web=true; python=true ;;
               apps/desk/*) web=true ;;
-              apps/* | *.py | pyproject.toml | uv.lock | .python-version) python=true ;;
+              apps/* | *.py | pyproject.toml | uv.lock | .python-version | README.md) python=true ;;
               *.md | docs/* | guides/* | LICENSE | infra/* | .vscode/*) ;;
               *) python=true; web=true ;;
             esac

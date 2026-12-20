@@ -34,7 +34,9 @@ def pytest_count() -> int:
         check=True,
     ).stdout
     found = re.search(r"^(\d+) tests? collected", out, re.M)
-    return int(found.group(1)) if found else 0
+    if not found:
+        sys.exit(f"Couldn't read pytest's count from its output:\n{out[-500:]}")
+    return int(found.group(1))
 
 
 def vitest_count() -> int:
