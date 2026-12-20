@@ -26,3 +26,8 @@ def security() -> ModuleType:
 @pytest.fixture(scope="session")
 def cost() -> ModuleType:
     return load("cost-report")
+
+
+@pytest.fixture(scope="session")
+def counts() -> ModuleType:
+    return load("readme-counts")
