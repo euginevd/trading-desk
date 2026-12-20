@@ -1,0 +1,30 @@
+# Who approves what. One owner today, so every path resolves to them; the sections show where a
+# second reviewer would go if the desk ever moves to production (decision 6). Last match wins.
+
+*                             @euginevd
+
+# The rules every agent follows, and the agent's harness
+/AGENTS.md                    @euginevd
+/.claude/                     @euginevd
+/docs/decisions.md            @euginevd
+/docs/decisions/              @euginevd
+
+# Money: orders, limits, the kill switch, the books and the agents that propose
+/apps/api/src/api/trading.py  @euginevd
+/apps/api/src/api/pot.py      @euginevd
+/apps/api/src/api/dca_book.py @euginevd
+/apps/api/src/api/bots.py     @euginevd
+/apps/api/src/api/grid.py     @euginevd
+/apps/api/src/api/agents.py   @euginevd
+
+# Security: the threat model, accepted risks and keys
+/docs/threat-model.md         @euginevd
+/docs/threat-model/           @euginevd
+/guides/03-security-trade-offs.md @euginevd
+/.env.example                 @euginevd
+/SECURITY.md                  @euginevd
+
+# The pipeline and infrastructure
+/.github/                     @euginevd
+/infra/                       @euginevd
+/scripts/                     @euginevd
