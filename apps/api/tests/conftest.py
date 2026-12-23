@@ -1,7 +1,7 @@
 from collections.abc import Iterator
 
 import pytest
-from api import binance, ledger_wallet, screener, tao
+from api import binance, dca_book, ledger_wallet, screener, tao
 
 
 @pytest.fixture(autouse=True)
@@ -18,8 +18,10 @@ def fresh_tao_readings() -> Iterator[None]:
 def fresh_binance_reads() -> Iterator[None]:
     """Each test starts with no kept Binance reads and no weight used."""
     binance.forget()
+    dca_book.forget()
     yield
     binance.forget()
+    dca_book.forget()
 
 
 @pytest.fixture(autouse=True)

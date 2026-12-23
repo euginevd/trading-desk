@@ -9,7 +9,7 @@ from typing import Any
 
 import httpx
 import pytest
-from api import demo
+from api import dca_book, demo
 from api.audit import Audit
 from api.binance import Binance, BinanceError
 from api.dca_book import (
@@ -562,6 +562,7 @@ def test_the_month_falls_back_to_buys_when_deposits_cant_be_read(
         raise BinanceError(0, "Binance didn't answer.")
 
     monkeypatch.setattr(book.binance, "deposits", unreadable)
+    dca_book.forget()  # a minute on: the kept figure has gone
     month = book.view()["month"]
     assert month["basis"] == "buys"
     spent = Decimal(placed["filledQuote"])

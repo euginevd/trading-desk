@@ -645,13 +645,14 @@ class Store:
 
     def set_pot_status(self, table: str, ref: str, status: str, updated: int) -> None:
         """A Trading account trade's or order's status alone (the merge marks them moved)."""
-        if table not in ("pot_trades", "pot_orders"):
+        query = {
+            "pot_trades": "UPDATE pot_trades SET status = ?, updated = ? WHERE ref = ?",
+            "pot_orders": "UPDATE pot_orders SET status = ?, updated = ? WHERE ref = ?",
+        }.get(table)
+        if query is None:
             raise ValueError(table)
         with self._db:
-            self._db.execute(
-                f"UPDATE {table} SET status = ?, updated = ? WHERE ref = ?",  # noqa: S608 - fixed names
-                (status, updated, ref),
-            )
+            self._db.execute(query, (status, updated, ref))
 
     def dca_orders(self) -> list[dict[str, Any]]:
         rows = self._db.execute("SELECT * FROM dca_orders ORDER BY created, id")

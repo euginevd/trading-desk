@@ -3,12 +3,14 @@ book, so each coin has one position and one average. Run once, in the api contai
 
     python -m api.pot_merge
 
-Every filled entry, take-profit and still-open entry order of a trade that isn't cancelled is
-copied into the DCA book as a `moved` order. It keeps its Binance client id (TRD-…) and order id,
+Every filled order of a trade that isn't cancelled (entries, adds, take-profits, exits and
+closes: its side says buy or sell) and every still-open entry is copied into the DCA book as a
+`moved` order. It keeps its Binance client id (TRD-…) and order id,
 so the book's sync, cancel and Check against Binance still find it. The trade and its orders are
 marked `moved` on the Trading account, which then manages nothing; its money put in is taken
 back out (one `out` move), so it holds back no USDC from the DCA book. Run again, it does
-nothing."""
+nothing; stopped midway, the next run skips orders the book already holds (by client id) and
+finishes the rest."""
 
 from decimal import Decimal
 from typing import Any
@@ -37,15 +39,22 @@ def merge(desk: Trading) -> dict[str, Any]:
     by_trade: dict[str, list[dict[str, Any]]] = {}
     for order in store.pot_orders():
         by_trade.setdefault(order["trade_ref"], []).append(order)
-    taken = {r["ref"] for r in store.dca_orders()}
+    book = store.dca_orders()
+    taken = {r["ref"] for r in book}
+    held = {r["client_id"] for r in book}
     moved = 0
     for trade in sorted(trades, key=lambda t: int(t["created"])):
         for order in sorted(by_trade.get(trade["ref"], []), key=lambda o: int(o["created"])):
-            keep = order["role"] in ("entry", "tp") and (
-                order["status"] == "open"
-                or (order["status"] == "filled" and Decimal(order["executed_qty"]) > 0)
+            filled = Decimal(order["executed_qty"] or 0) > 0 and order["status"] in (
+                "filled",
+                "cancelled",
+                "expired",
             )
+            keep = filled or (order["role"] == "entry" and order["status"] == "open")
             if not keep:
+                continue
+            if order["client_id"] in held:  # copied by a run that stopped before marking it
+                store.set_pot_status("pot_orders", order["ref"], MOVED, now)
                 continue
             week, _ = week_of(int(order["created"]))
             n = FIRST
@@ -53,6 +62,7 @@ def merge(desk: Trading) -> dict[str, Any]:
                 n += 1
             ref = f"DCA-{trade['coin']}-{week}-{n}"
             taken.add(ref)
+            held.add(order["client_id"])
             store.add_moved_dca_order(
                 {
                     "ref": ref,

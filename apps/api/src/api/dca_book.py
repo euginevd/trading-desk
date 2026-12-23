@@ -8,6 +8,7 @@ import json
 import math
 import os
 import re
+import time
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
@@ -38,6 +39,15 @@ WEEK_BUYS = ("weekly", "named", "close-out", "desk", IMPORTED)
 PART = Decimal("0.95")  # a week this close to its amount counts as bought
 TAG = "DCA-"
 REF = re.compile(r"DCA-([A-Z0-9]{1,10})-(\d{2}W\d{2})-\d+")
+MONTH_TTL = 60.0  # this month's deposits in A$: two network reads, kept a minute
+_MONTH: dict[str, tuple[float, Decimal | None]] = {}  # by day and the deposits marked paid
+
+
+def forget() -> None:
+    """The kept month's deposits dropped (tests, and a fresh start)."""
+    _MONTH.clear()
+
+
 DAY_MS = 86_400_000
 WEEK_MS = 7 * DAY_MS
 ODDS_WEEKS = 52
@@ -1118,7 +1128,9 @@ class DcaBook:
 
     # The page.
 
-    def view(self) -> dict[str, Any]:
+    def view(self, month: bool = True) -> dict[str, Any]:
+        """The page; `month=False` leaves out the month against the goal and its deposit reads
+        (the pre-trade risk check doesn't use it)."""
         plan = self.plan()
         coins = self.coins()
         rows = self._store.dca_orders()
@@ -1133,7 +1145,7 @@ class DcaBook:
             prices, price_error = {}, error.message
         held = positions(rows, coins)
         views = [held[c].view(prices.get(c), rate) for c in coins]
-        month = self._month(plan, rows, rate)
+        month_view = self._month(plan, rows, rate) if month else None
         totals = self._totals(held, prices)
         now = self._now()
         key, friday = week_of(now)
@@ -1148,7 +1160,7 @@ class DcaBook:
             "positions": views,
             "totals": totals,
             "progress": self._progress(plan, rows, now),
-            "month": month,
+            "month": month_view,
             "week": {
                 "key": key,
                 "start": int(friday.timestamp() * 1000),
@@ -1223,7 +1235,17 @@ class DcaBook:
         }
 
     def _deposited(self, today: date) -> Decimal | None:
-        """This month's USDC deposits in A$; None when they can't be read."""
+        """This month's USDC deposits in A$, kept a minute (a deposit marked paid reads afresh);
+        None when they can't be read."""
+        key = today.isoformat() + json.dumps(self._store.deposits_paid(), sort_keys=True)
+        kept = _MONTH.get(key)
+        if kept is not None and time.monotonic() - kept[0] < MONTH_TTL:
+            return kept[1]
+        found = self._read_deposited(today)
+        _MONTH[key] = (time.monotonic(), found)
+        return found
+
+    def _read_deposited(self, today: date) -> Decimal | None:
         transport = httpx.MockTransport(demo.fx) if os.environ.get("DEMO") == "1" else None
         try:
             with httpx.Client(timeout=10, transport=transport) as fx:

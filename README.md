@@ -6,7 +6,7 @@
 
 It reads what's held on Binance and on a Ledger, runs a long-term weekly DCA book and a small trading account, and keeps every order inside rules the owner sets. AI agents propose; the owner approves.
 
-[![Tests](https://img.shields.io/badge/tests-521%20pytest%20%C2%B7%20145%20vitest-2EA44F)](#status)
+[![Tests](https://img.shields.io/badge/tests-523%20pytest%20%C2%B7%20145%20vitest-2EA44F)](#status)
 [![Runs locally](https://img.shields.io/badge/runs-locally%20in%20Docker-0B6B74)](#run-it)
 [![Spot only](https://img.shields.io/badge/Binance-spot%20only%2C%20no%20withdrawals-0B6B74)](#security)
 [![Licence](https://img.shields.io/badge/licence-MIT-555)](LICENSE)
@@ -72,7 +72,7 @@ The limits every stage keeps ([spec](docs/spec.md) 10):
 
 | State | What |
 |---|---|
-| Built and tested locally | Every page above, the agents and scheduler, Telegram approvals and the Freqtrade backtests. Every PR runs 521 pytest and 145 Vitest tests |
+| Built and tested locally | Every page above, the agents and scheduler, Telegram approvals and the Freqtrade backtests. Every PR runs 523 pytest and 145 Vitest tests |
 | Switched on | App checks, security and image scans, CodeQL, and Claude's review as a required check on every PR |
 | Built but switched off | Hosting (decision 14): the AWS bootstrap and Terraform workflow idle until it comes back |
 | Next | Backtest results on Scan now, dca-agent chat on Telegram, each style's exits after the fill, and fixes left from the 20 Nov audit ([TODO](TODO.md) 24 to 29) |
