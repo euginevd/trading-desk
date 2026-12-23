@@ -6,7 +6,7 @@
 
 It reads what's held on Binance and on a Ledger, runs a long-term weekly DCA book and a small trading account, and keeps every order inside rules the owner sets. AI agents propose; the owner approves.
 
-[![Tests](https://img.shields.io/badge/tests-515%20pytest%20%C2%B7%20143%20vitest-2EA44F)](#status)
+[![Tests](https://img.shields.io/badge/tests-516%20pytest%20%C2%B7%20143%20vitest-2EA44F)](#status)
 [![Runs locally](https://img.shields.io/badge/runs-locally%20in%20Docker-0B6B74)](#run-it)
 [![Spot only](https://img.shields.io/badge/Binance-spot%20only%2C%20no%20withdrawals-0B6B74)](#security)
 [![Licence](https://img.shields.io/badge/licence-MIT-555)](LICENSE)
@@ -72,7 +72,7 @@ The limits every stage keeps ([spec](docs/spec.md) 10):
 
 | State | What |
 |---|---|
-| Built and tested locally | Every page above, the agents and scheduler, Telegram approvals and the Freqtrade backtests. Every PR runs 515 pytest and 143 Vitest tests |
+| Built and tested locally | Every page above, the agents and scheduler, Telegram approvals and the Freqtrade backtests. Every PR runs 516 pytest and 143 Vitest tests |
 | Switched on | App checks, security and image scans, CodeQL, and Claude's review as a required check on every PR |
 | Built but switched off | Hosting (decision 14): the AWS bootstrap and Terraform workflow idle until it comes back |
 | Next | Backtest results on Scan now, dca-agent chat on Telegram, each style's exits after the fill, and fixes left from the 20 Nov audit ([TODO](TODO.md) 24 to 29) |
@@ -88,7 +88,7 @@ You need Docker. Copy `.env.example` to `.env` and fill it in; each setting is e
 - The Ledger: TAO by its coldkey and a Taostats key in `.env`; the other coins' public addresses are added in Settings.
 - The AI agents: an Anthropic API key and a monthly cap, or your Claude subscription. Set a spend limit in the Anthropic Console too.
 
-Then run `docker compose up --build` and open http://127.0.0.1:5180 (or your `DESK_PORT`). Set your limits before it will trade.
+Then run `docker compose up --build` and open http://127.0.0.1:5180 or http://tradedesk.localhost:5180 (or your `DESK_PORT` and `DESK_NAME`; port 80 drops the number). Set your limits before it will trade.
 
 <details>
 <summary><b>Where things are kept, backtests from the terminal, and working on the code</b></summary>

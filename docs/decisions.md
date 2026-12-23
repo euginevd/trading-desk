@@ -31,3 +31,4 @@ To add one: its line here, and its record, in the same form, at the end of the n
 103. Claude on GitHub: `@claude` answers and may push to PR branches as `claude[bot]`; Claude reviews each PR when it opens. [Record](decisions/from-58.md)
 104. Trade has two tabs, Weekly DCA (first) and Trades; Bots keeps Swing and Grid bots; the Dashboard may be switched off, home then being the first page on. [Record](decisions/from-58.md)
 105. Market scan moves up beside Trades as Trade's third tab; the second row and My trades go. [Record](decisions/from-58.md)
+106. The desk also opens by a name under `.localhost` (`tradedesk.localhost`, `DESK_NAME`); the api allows that name alongside 127.0.0.1 and localhost. [Record](decisions/from-58.md)

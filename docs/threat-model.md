@@ -62,7 +62,7 @@ In full: [threat-model/boundaries.md](threat-model/boundaries.md).
 
 | ID | Risk | STRIDE | OWASP | Rating | Controls | Enforced at |
 |:-:|------|:------:|-------|:------:|----------|-------------|
-| R1 | A web page in the owner's browser calls the local `api` (cross-site request) | S, E | A01, API2 | High | Ports on `127.0.0.1` only; CORS allows only the desk's origin; writes need `application/json`, forcing a preflight; limits and the kill switch apply *(planned)* | Code, Test |
+| R1 | A web page in the owner's browser calls the local `api` (cross-site request) | S, E | A01, API2 | High | Ports on `127.0.0.1` only; CORS allows only the desk's origins (decision 106); JSON-only writes force a preflight; limits and kill switch apply *(planned)* | Code, Test |
 | R2 | The `api` or `desk` is reachable from another machine | I, E | A05 | High | Compose publishes on `127.0.0.1` only, tested *(planned)* | Code, Test |
 | R3 | A compromised package or image | T | A03, LLM03 | Medium | Pinned week-old versions, Dependabot, Trivy on push, PR and weekly | Code, Build, Operate |
 | R4 | A secret committed | I | A07 | Medium | `.env` git-ignored; pre-push scan; push protection | Code |
