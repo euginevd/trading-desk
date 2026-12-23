@@ -106,7 +106,10 @@ export function PlanPanel({
               )}
             </>
           ) : (
-            <> · {aud(invested)} {word} · set a monthly goal under Edit</>
+            <>
+              {" "}
+              · {aud(invested)} {word} · set a monthly goal under Edit
+            </>
           )}
         </p>
         {goal > 0 && (
