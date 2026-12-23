@@ -191,9 +191,9 @@ export default function DcaWidget({ now: given }: { now?: number }) {
   };
 
   const home = (
-    <a className="dcw-home" href="#/dca-book" aria-label="Weekly DCA: open the DCA book">
+    <a className="dcw-home" href="#/dca-book" aria-label="Trade: open the DCA book">
       <AgentAvatar icon="dca" slug="dca-agent" />
-      <h2>Weekly DCA</h2>
+      <h2>Trade</h2>
       <span className="dcw-agent">dca-agent</span>
     </a>
   );
@@ -201,7 +201,7 @@ export default function DcaWidget({ now: given }: { now?: number }) {
 
   if (error && !book) {
     return (
-      <section className="dcw" aria-label="Weekly DCA">
+      <section className="dcw" aria-label="Trade">
         {head}
         <p className="error-text" role="alert">
           {error}{" "}
@@ -215,7 +215,7 @@ export default function DcaWidget({ now: given }: { now?: number }) {
   if (!book) return null;
   if (!book.plan) {
     return (
-      <section className="dcw" aria-label="Weekly DCA">
+      <section className="dcw" aria-label="Trade">
         {head}
         <p className="dcw-line">Set your weekly plan and the desk keeps a book of every buy.</p>
         <a className="btn btn-accent dcw-start" href="#/dca-book">
@@ -276,7 +276,7 @@ export default function DcaWidget({ now: given }: { now?: number }) {
   ) : null;
 
   return (
-    <section className="dcw" aria-label="Weekly DCA">
+    <section className="dcw" aria-label="Trade">
       <header className="dcw-head">
         {home}
         <div className="dcw-act">
@@ -300,8 +300,9 @@ export default function DcaWidget({ now: given }: { now?: number }) {
           )}
           {live && (
             <p className="dcw-sub">
-              Plan to date: {state.weeks} {state.weeks === 1 ? "week" : "weeks"} × $
-              {whole(Number(state.weekly))}.{" "}
+              {state.weeks === 1
+                ? `This week's plan: $${whole(Number(state.weekly))}.`
+                : `Plan to date: ${state.weeks} weeks × $${whole(Number(state.weekly))}.`}{" "}
               {state.skipped ? (
                 "This week is skipped."
               ) : remaining > 0 ? (
@@ -348,7 +349,7 @@ export default function DcaWidget({ now: given }: { now?: number }) {
             {deposit > 0 && (
               <p className="dcw-deposit num">
                 ${whole(deposit)} of it waits for a deposit: Binance has too little free{" "}
-                {book.quote} outside the Trading account.
+                {book.quote}.
               </p>
             )}
           </div>

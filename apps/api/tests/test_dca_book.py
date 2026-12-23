@@ -1,4 +1,5 @@
 import json
+import sqlite3
 from collections.abc import Generator, Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime
@@ -8,7 +9,7 @@ from typing import Any
 
 import httpx
 import pytest
-from api import demo
+from api import dca_book, demo
 from api.audit import Audit
 from api.binance import Binance, BinanceError
 from api.dca_book import (
@@ -153,6 +154,10 @@ def test_orders_fill_into_the_positions(book: DcaBook) -> None:
     assert view["week"]["key"] == "26W45"
     assert [o["status"] for o in view["week"]["orders"]] == ["filled", "filled"]
     assert view["progress"]["ticks"][-1]["state"] == "now"
+    funds = view["funds"]  # the tile: the account's USDC, free and in open orders
+    assert funds is not None
+    assert Decimal(funds["free"]) >= 0
+    assert Decimal(funds["locked"]) >= 0
 
 
 def test_the_book_refuses_what_the_plan_or_limits_dont_allow(book: DcaBook, desk: Trading) -> None:
@@ -193,6 +198,18 @@ def test_the_week_counts_every_buy_whichever_button_placed_it(book: DcaBook) -> 
     assert [o["coin"] for o in state["open"]] == ["ETH"]
     assert state["toPlaceByCoin"] == {"BTC": "40"}  # SOL bought, ETH waiting, cents ignored
     assert Decimal(state["bought"]) > 0
+
+
+def test_a_buy_from_before_the_plans_start_doesnt_count_toward_it(
+    book: DcaBook, tmp_path: Path
+) -> None:
+    # Owner, 17 Dec 2026: an old plan's buys made the new plan look half done.
+    placed = book.place({"coin": "SOL", "spend": "20", "kind": "market", "source": "desk"})
+    with sqlite3.connect(tmp_path / "desk.sqlite") as db:  # long before the plan's 6 Nov start
+        db.execute("UPDATE dca_orders SET week = '26W40' WHERE ref = ?", (placed["ref"],))
+    state = book.week_state()
+    assert "SOL" not in state["boughtByCoin"]
+    assert state["toPlaceByCoin"]["SOL"] == "20"
 
 
 def test_close_out_buys_open_limits_and_what_was_never_placed(book: DcaBook) -> None:
@@ -502,3 +519,51 @@ def test_dca_take_profit_sells_as_trims_and_add_funds_places_limits(book: DcaBoo
     assert len(limits) == len(plan["rungs"])
     with pytest.raises(Refused, match="isn't in your DCA plan"):
         moves.add_preview({"coin": "DOGE", "total": "20"})
+
+
+def test_the_month_counts_this_months_deposits_in_aud_against_the_goal(
+    book: DcaBook, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    month = book.view()["month"]
+    assert month["label"] == "November"
+    assert month["basis"] == "deposits"
+    assert month["investedAud"] == "0"  # the demo's deposits landed in October and August
+    assert month["goalAud"] is None  # no goal set: nothing to measure against
+    assert month["weekNeeds"] is None
+    book.set_plan(PLAN | {"goalAud": "5000"})
+    day = 86_400_000
+    monkeypatch.setattr(demo, "DEPOSITS", [*demo.DEPOSITS, ("700.5", demo.NOW_MS - day)])
+    book.store.set_deposit_paid("700.5", "1000")
+    placed = book.place({"coin": "BTC", "spend": "20", "kind": "market", "source": "named"})
+    assert placed["status"] == "filled"
+    month = book.view()["month"]
+    assert month["investedAud"] == "1000"  # what was paid in, not what was bought
+    assert month["goalAud"] == "5000"
+    assert month["daysLeft"] == 24  # 7 to 30 November, today included
+    assert month["weeksLeft"] == 4
+    left = Decimal(5000) - Decimal(month["investedAud"])
+    assert Decimal(month["leftAud"]) == left
+    needs = Decimal(month["weekNeeds"])  # rounded up to the next 10
+    assert needs % 10 == 0
+    assert needs - 10 < left / 4 / Decimal("1.5") <= needs
+    book.set_plan(PLAN)  # a save without the field keeps the goal
+    assert book.view()["month"]["goalAud"] == "5000"
+    with pytest.raises(Refused, match="monthly goal"):
+        book.set_plan(PLAN | {"goalAud": "-5"})
+
+
+def test_the_month_falls_back_to_buys_when_deposits_cant_be_read(
+    book: DcaBook, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    book.set_plan(PLAN | {"goalAud": "5000"})
+    placed = book.place({"coin": "BTC", "spend": "20", "kind": "market", "source": "named"})
+
+    def unreadable(*_a: object) -> list[dict[str, Any]]:
+        raise BinanceError(0, "Binance didn't answer.")
+
+    monkeypatch.setattr(book.binance, "deposits", unreadable)
+    dca_book.forget()  # a minute on: the kept figure has gone
+    month = book.view()["month"]
+    assert month["basis"] == "buys"
+    spent = Decimal(placed["filledQuote"])
+    assert Decimal(month["investedAud"]) == round(spent * Decimal("1.5"), 2)  # its own rate

@@ -41,7 +41,7 @@ import {
   TaxIcon,
   WalletIcon,
 } from "./icons";
-import { CURRENCIES, type Currency, money } from "./money";
+import { CURRENCIES, type Currency, DisplayCurrency, money } from "./money";
 import type { MarketGlobal, Sentiment, Settings, TaoWallet, Ticker } from "./types";
 import { FearPanel } from "./WidgetDetails";
 import type { Status } from "./ui";
@@ -131,7 +131,8 @@ const PAGES: { page: Page; hash: string; name: string; Icon: () => React.JSX.Ele
   { page: "dashboard", hash: "#/", name: "Dashboard", Icon: DashboardIcon },
   { page: "portfolio", hash: "#/portfolio", name: "Portfolio", Icon: PortfolioIcon },
   { page: "journal", hash: "#/journal", name: "Journal", Icon: JournalIcon },
-  // Trade: Weekly DCA (first), Trades and Market scan, the owner's two ways of buying (5 Dec 2026).
+  // Trade (owner, 17 Dec 2026): the DCA book, with Trades and Market scan as tabs while
+  // their switch is on (decision 108). The page keeps its #/trade link.
   { page: "trade", hash: "#/trade", name: "Trade", Icon: TradeIcon },
   { page: "backtest", hash: "#/backtest", name: "Backtest", Icon: BacktestIcon },
   { page: "risk", hash: "#/risk", name: "Risk", Icon: RiskIcon },
@@ -595,58 +596,60 @@ export default function App() {
             </button>
           )}
         </header>
-        <FeaturesContext.Provider value={features}>
-          {hidden && hidden !== "dashboard" && (
-            <p className="feature-off" role="status">
-              {FEATURES.find((f) => f.id === hidden)?.name} is off, so this opened{" "}
-              {home === "dashboard" ? "the Dashboard" : homeName}.{" "}
-              <a href="#/settings">Turn it on in Settings</a>
-            </p>
-          )}
-          <PageFailed key={current}>
-            <Suspense
-              fallback={
-                <main className="wrap" aria-busy="true">
-                  <p className="muted">Loading…</p>
-                </main>
-              }
-            >
-              {hidden === null && page !== "settings" ? (
-                <main className="wrap" aria-busy="true">
-                  <p className="muted">Loading…</p>
-                </main>
-              ) : current === "trade" ||
-                current === "dca-book" ||
-                current === "trades" ||
-                current === "scan" ? (
-                <TradeHome
-                  tab={current === "trades" || current === "scan" ? current : "dca"}
-                  tradingOn={settings ? settings.tradingOn : null}
-                  fear={fear}
-                  global={global}
-                />
-              ) : current === "bots" ? (
-                <BotsHome tab={botsTab} />
-              ) : current === "backtest" ? (
-                <BacktestPage />
-              ) : current === "risk" ? (
-                <RiskPage />
-              ) : current === "tax" ? (
-                <TaxPage />
-              ) : current === "settings" ? (
-                <SettingsPage />
-              ) : current === "profile" ? (
-                <ProfilePage />
-              ) : current === "journal" ? (
-                <Journal />
-              ) : current === "portfolio" ? (
-                <Portfolio onStatus={onStatus} onTao={onTao} currency={currency} />
-              ) : (
-                <Coach />
-              )}
-            </Suspense>
-          </PageFailed>
-        </FeaturesContext.Provider>
+        <DisplayCurrency.Provider value={{ currency, rates: total?.rates }}>
+          <FeaturesContext.Provider value={features}>
+            {hidden && hidden !== "dashboard" && (
+              <p className="feature-off" role="status">
+                {FEATURES.find((f) => f.id === hidden)?.name} is off, so this opened{" "}
+                {home === "dashboard" ? "the Dashboard" : homeName}.{" "}
+                <a href="#/settings">Turn it on in Settings</a>
+              </p>
+            )}
+            <PageFailed key={current}>
+              <Suspense
+                fallback={
+                  <main className="wrap" aria-busy="true">
+                    <p className="muted">Loading…</p>
+                  </main>
+                }
+              >
+                {hidden === null && page !== "settings" ? (
+                  <main className="wrap" aria-busy="true">
+                    <p className="muted">Loading…</p>
+                  </main>
+                ) : current === "trade" ||
+                  current === "dca-book" ||
+                  current === "trades" ||
+                  current === "scan" ? (
+                  <TradeHome
+                    tab={current === "trades" || current === "scan" ? current : "dca"}
+                    tradingOn={settings ? settings.tradingOn : null}
+                    fear={fear}
+                    global={global}
+                  />
+                ) : current === "bots" ? (
+                  <BotsHome tab={botsTab} />
+                ) : current === "backtest" ? (
+                  <BacktestPage />
+                ) : current === "risk" ? (
+                  <RiskPage />
+                ) : current === "tax" ? (
+                  <TaxPage />
+                ) : current === "settings" ? (
+                  <SettingsPage />
+                ) : current === "profile" ? (
+                  <ProfilePage />
+                ) : current === "journal" ? (
+                  <Journal />
+                ) : current === "portfolio" ? (
+                  <Portfolio onStatus={onStatus} onTao={onTao} currency={currency} />
+                ) : (
+                  <Coach />
+                )}
+              </Suspense>
+            </PageFailed>
+          </FeaturesContext.Provider>
+        </DisplayCurrency.Provider>
       </div>
     </div>
   );

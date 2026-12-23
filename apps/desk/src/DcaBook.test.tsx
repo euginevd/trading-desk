@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import DcaBookPage from "./DcaBookPage";
 import DcaOrderDrawer, { since } from "./DcaOrderDrawer";
 import DcaWidget from "./DcaWidget";
+import { DisplayCurrency } from "./money";
 import { toCsv } from "./dcaFormat";
 import type { DcaBook, DcaOrder, DcaWeekPlan, FundsPlan } from "./types";
 
@@ -363,6 +364,68 @@ describe("DCA widget", () => {
 });
 
 describe("DCA book page", () => {
+  it("shows value against what's put in, and P&L in money and per cent, in the header's currency", async () => {
+    serve({
+      ...book(),
+      funds: { free: "125", locked: "30" },
+      month: {
+        label: "December",
+        investedAud: "1200",
+        goalAud: "5000",
+        leftAud: "3800",
+        daysLeft: 15,
+        weeksLeft: 3,
+        weekNeeds: "840",
+      },
+    });
+    render(
+      <DisplayCurrency.Provider value={{ currency: "AUD", rates: { AUD: "2" } }}>
+        <DcaBookPage />
+      </DisplayCurrency.Provider>,
+    );
+    const value = (await screen.findByText("DCA value")).parentElement as HTMLElement;
+    expect(value.textContent).toContain("A$40"); // 20.16 US$ at 2 A$ a dollar
+    expect(value.textContent).toContain("of A$40 put in");
+    // The month against the goal: A$ deposited against the goal, a bar, and what's left.
+    const plan = screen.getByRole("region", { name: "Plan" });
+    expect(plan.textContent).toContain("December · A$1,200 of A$5,000 deposited");
+    expect(plan.textContent).toContain("24%");
+    expect(plan.textContent).toContain("A$3,800 to go in 15 days, about A$1,270 a week");
+    const pnl = screen.getByText("P&L", { selector: "dt" }).parentElement as HTMLElement;
+    expect(pnl.textContent).toContain("+A$1");
+    expect(pnl.textContent).toContain("+1.6%");
+    expect(pnl.textContent).toContain("fees A$0.04");
+    const funds = screen.getByText("Available funds").parentElement as HTMLElement;
+    expect(funds.textContent).toContain("A$250"); // 125 US$ free
+    expect(funds.textContent).toContain("A$60 in limit orders");
+    // The positions table: invested, value, P&L, the average against now, and limits waiting.
+    const positions = screen.getByRole("table", { name: "Positions" });
+    const eth = within(positions)
+      .getByRole("button", { name: /^ETH/ })
+      .closest("tr") as HTMLElement;
+    expect(eth.textContent).toContain("+1.6%");
+    expect(eth.textContent).toContain("A$3,600avg A$3,545");
+    expect(eth.textContent).toContain("none waiting"); // BTC has a limit, so words, not a dash
+    expect(eth.textContent).not.toContain("DCA ·");
+    expect(eth.textContent).toMatch(/100%target \d+%/); // its share of the book, and the plan's
+    const heads = within(positions)
+      .getAllByRole("columnheader")
+      .map((h) => h.textContent);
+    expect(heads.join("|")).toMatch(
+      /^Position.*\|Allocation\|Value.*\|P&L.*\|Invested.*\|Price · avg buy\|Weekly buy\|Limit orders$/,
+    );
+    const total = within(positions)
+      .getByRole("rowheader", { name: "Total" })
+      .closest("tr") as HTMLElement;
+    expect(total.textContent).toContain("A$40"); // the book's value, as on the tile
+    expect(total.textContent).toContain("+1.6%");
+    const btc = within(positions)
+      .getByRole("button", { name: /^BTC/ })
+      .closest("tr") as HTMLElement;
+    expect(btc.textContent).toMatch(/1 · A\$\d+/);
+    expect(btc.textContent).toContain("at A$127,675 (0.3% below)");
+  });
+
   it("shows the positions with their lifelong IDs and every order", async () => {
     serve(book());
     render(<DcaBookPage />);
@@ -408,7 +471,7 @@ describe("DCA book page", () => {
     render(<DcaBookPage />);
     expect(screen.queryByRole("button", { name: "Plan this week's orders" })).toBeNull();
     fireEvent.click(await screen.findByRole("button", { name: "Buy this week" }));
-    expect(screen.getByRole("heading", { name: "Weekly DCA" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "This week's buy" })).toBeTruthy();
     expect(screen.getByRole("textbox", { name: "Amount in USDC" })).toHaveProperty("value", "70");
     fireEvent.click(screen.getByRole("button", { name: "Plan it" }));
     expect(await screen.findByText("Most to BTC, near last week's low.")).toBeTruthy();

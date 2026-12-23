@@ -284,8 +284,19 @@ class Funds:
             said.append(f"The book can raise {plain(total.quantize(CENT))} of it within the rules.")
             return
         scale = amount / total
+        # Round amounts where they can be (owner, 17 Dec 2026): buys in steps of 5 when the
+        # amount is a multiple of 5 and every share stays at the minimum, else whole dollars,
+        # else cents; the largest takes what's left, so the total is still the amount.
+        step = CENT
+        if side == "buy":
+            for size in (Decimal(5), Decimal(1)):
+                if amount % size == ZERO and all(
+                    (r["usdc"] * scale // size) * size >= MIN_ORDER for r in rows.values()
+                ):
+                    step = size
+                    break
         for r in rows.values():
-            r["usdc"] = (r["usdc"] * scale).quantize(CENT, rounding=ROUND_DOWN)
+            r["usdc"] = ((r["usdc"] * scale) // step * step).quantize(CENT, rounding=ROUND_DOWN)
         gap = amount - sum((r["usdc"] for r in rows.values()), ZERO)
         max(rows.values(), key=lambda r: r["usdc"])["usdc"] += gap
 

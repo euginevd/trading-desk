@@ -629,6 +629,31 @@ class Store:
             # order can be found on Binance by it, with or without this database.
         return int(cursor.lastrowid or 0)
 
+    def add_moved_dca_order(self, order: dict[str, Any]) -> None:
+        """An order moved in from the Trading account (api.pot_merge): already on Binance, so
+        it keeps its own client id (TRD-…), order id, fills and status."""
+        with self._db:
+            self._db.execute(
+                "INSERT INTO dca_orders (ref, coin, side, kind, source, link, week, price, qty, "
+                "spend, client_id, order_id, status, executed_qty, executed_quote, fee_base, "
+                "fee_quote, fee_usd, aud_rate, created, updated) VALUES (:ref, :coin, :side, "
+                ":kind, :source, :link, :week, :price, :qty, :spend, :client_id, :order_id, "
+                ":status, :executed_qty, :executed_quote, '0', '0', :fee_usd, NULL, :created, "
+                ":updated)",
+                order,
+            )
+
+    def set_pot_status(self, table: str, ref: str, status: str, updated: int) -> None:
+        """A Trading account trade's or order's status alone (the merge marks them moved)."""
+        query = {
+            "pot_trades": "UPDATE pot_trades SET status = ?, updated = ? WHERE ref = ?",
+            "pot_orders": "UPDATE pot_orders SET status = ?, updated = ? WHERE ref = ?",
+        }.get(table)
+        if query is None:
+            raise ValueError(table)
+        with self._db:
+            self._db.execute(query, (status, updated, ref))
+
     def dca_orders(self) -> list[dict[str, Any]]:
         rows = self._db.execute("SELECT * FROM dca_orders ORDER BY created, id")
         return [dict(r) for r in rows]

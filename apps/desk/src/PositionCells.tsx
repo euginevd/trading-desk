@@ -21,12 +21,14 @@ export function PositionName({
   kind,
   since,
   extra,
+  sub,
 }: {
   coin: string;
   n?: number | null; // a coin held as more than one position: which one
-  kind: string;
+  kind: string; // empty on a page that's all one kind (the DCA book)
   since: number | null;
   extra?: string;
+  sub?: string; // replaces the kind and age line: the DCA book shows the quantity held
 }) {
   return (
     <>
@@ -36,8 +38,13 @@ export function PositionName({
         {n ? <span className="muted"> · position {n}</span> : null}
       </span>
       <small className="dcb-id">
-        {kind} · {since ? heldFor(since) : "nothing bought yet"}
-        {extra && <span className="dcb-count"> · {extra}</span>}
+        {sub ?? (
+          <>
+            {kind ? `${kind} · ` : ""}
+            {since ? heldFor(since) : "nothing bought yet"}
+            {extra && <span className="dcb-count"> · {extra}</span>}
+          </>
+        )}
       </small>
     </>
   );

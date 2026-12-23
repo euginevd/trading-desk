@@ -1,7 +1,15 @@
 // The DCA book (TODO 11): five lifelong positions, one per coin, fed only by orders placed from
 // the desk. A sentence, three years as weekly ticks, this week's planner, the positions and
 // every order. A trim sells a slice and its buy-back is linked to it; tax parcels stay on Tax.
-import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  Fragment,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import {
   ApiError,
   cancelDcaOrder,
@@ -18,19 +26,19 @@ import {
 } from "./api";
 import { errorOf } from "./format";
 import CoinIcon from "./CoinIcon";
-import { colourOf, PlanPanel, WeekBar } from "./DcaCards";
-import { PctKey, PctStrip, scaleFor } from "./PctStrip";
+import { colourOf, PlanPanel } from "./DcaCards";
 import CoinFunds from "./CoinFunds";
-import { Holding, PositionActions, PositionName } from "./PositionCells";
+import { PositionActions, PositionName } from "./PositionCells";
 import TakeProfitPanel from "./TakeProfitPanel";
 import DcaChat from "./DcaChat";
 import PositionDrawer from "./DcaPosition";
 import { Live } from "./Figures";
+import { DisplayCurrency, type Money, money } from "./money";
 import { FoldHead, useFold } from "./Fold";
 import DcaFunds from "./DcaFunds";
 import DcaOrderDrawer from "./DcaOrderDrawer";
 import DcaOrders, { CancelDialog } from "./DcaOrders";
-import { dollars, STATUS, isOpen, qty, signed, two, wholeDollars, roundPrice } from "./dcaFormat";
+import { STATUS, isOpen, qty, two, wholeDollars } from "./dcaFormat";
 import type {
   DcaBook,
   DcaOdds,
@@ -157,6 +165,18 @@ function PlanForm({
         </div>
       )}
       <div className="dcb-planhead">
+        <label>
+          Monthly goal (A$)
+          <input
+            type="number"
+            min="0"
+            step="100"
+            inputMode="decimal"
+            placeholder="5000"
+            value={draft.goalAud ?? ""}
+            onChange={(e) => setDraft({ ...draft, goalAud: e.target.value })}
+          />
+        </label>
         <label>
           Starts
           <input
@@ -534,12 +554,6 @@ function OrderSheet({
 
 // ---------------------------------------------------------------- money per coin
 
-// What sits in open buy orders, for a coin or the whole book.
-const openOf = (book: DcaBook, coin?: string) =>
-  book.orders
-    .filter((o) => isOpen(o) && o.side === "buy" && (!coin || o.coin === coin))
-    .reduce((s, o) => s + Number(o.spend ?? 0), 0);
-
 // The chat and the positions' view are remembered per browser; storage may be blocked, then they start
 // closed.
 const CHAT_KEY = "desk.dcaBook.chat";
@@ -561,8 +575,100 @@ function saveFlag(key: string, open: boolean) {
 
 // ---------------------------------------------------------------- the page
 
-type DcaSort = "coin" | "added" | "value" | "pnl";
+type DcaSort = "coin" | "alloc" | "added" | "value" | "pnl";
 type SortState = { key: DcaSort; down: boolean } | null;
+
+// A coin's open limit orders in words: how many buys, how much, and the closest one's distance
+// below the price now; sells (trims) counted after.
+function LimitWords({
+  orders,
+  now,
+  cash,
+}: {
+  orders: DcaOrder[];
+  now: number | null;
+  cash: Money;
+}) {
+  const open = orders.filter((o) => isOpen(o) && o.kind === "limit" && Number(o.price) > 0);
+  const buys = open.filter((o) => o.side === "buy");
+  const sells = open.filter((o) => o.side === "sell");
+  if (!buys.length && !sells.length) return <span className="muted">none waiting</span>;
+  const spend = buys.reduce((t, o) => t + Number(o.spend ?? 0), 0);
+  const closest = [...buys].sort((x, y) => Number(y.price) - Number(x.price))[0];
+  const below =
+    closest && now ? Math.max(0, (1 - Number(closest.price) / now) * 100).toFixed(1) : null;
+  return (
+    <span className="dcb-limits">
+      {closest && (
+        <>
+          <b className="dcb-open">
+            {buys.length} · {cash.whole(String(spend))}
+          </b>
+          <small className="dcb-cell-note">
+            {buys.length === 1 ? "at" : "closest"} {cash.price(closest.price)}
+            {below !== null ? ` (${below}% below)` : ""}
+          </small>
+        </>
+      )}
+      {sells.length > 0 && (
+        <small className="dcb-cell-note">
+          {sells.length} {sells.length === 1 ? "sell" : "sells"} waiting
+        </small>
+      )}
+    </span>
+  );
+}
+
+// A coin's share of the book against its target (the plan's weekly split): a bar, amber when
+// more than ALLOC_OFF points off; a coin held but not in the plan is held, with no buys.
+const ALLOC_OFF = 5;
+function Allocation({
+  share,
+  target,
+  held,
+}: {
+  share: number;
+  target: number | null;
+  held: boolean;
+}) {
+  const planned = target !== null && target > 0;
+  const off = planned && Math.abs(share - target) > ALLOC_OFF;
+  return (
+    <span className="dcb-alloc">
+      <span className="dcb-alloc-top">
+        <b className={off ? "dcb-open" : ""}>{Math.round(share)}%</b>
+        <span className="dcb-alloc-bar" aria-hidden="true">
+          <i className={off ? "is-off" : ""} style={{ width: `${Math.min(100, share)}%` }} />
+          {planned && <em style={{ left: `${Math.min(100, target)}%` }} />}
+        </span>
+      </span>
+      <small className="dcb-cell-note">
+        {planned ? (
+          <>
+            target {Math.round(target)}%
+            {Math.round(share - target) !== 0 && (
+              <span className={off ? "dcb-open" : ""}>
+                {" · "}
+                {share > target ? "+" : "−"}
+                {Math.abs(Math.round(share - target))}
+              </span>
+            )}
+          </>
+        ) : held ? (
+          "held, no buys"
+        ) : (
+          "—"
+        )}
+      </small>
+    </span>
+  );
+}
+
+// A percentage to one place, signed: −16.9%.
+const pct1 = (v: string | number) => {
+  const n = Number(v);
+  return `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n).toFixed(1)}%`;
+};
 
 function sortedPositions(list: DcaPosition[], sort: SortState): DcaPosition[] {
   if (!sort) return list;
@@ -571,7 +677,7 @@ function sortedPositions(list: DcaPosition[], sort: SortState): DcaPosition[] {
       ? p.coin
       : sort.key === "added"
         ? Number(p.added)
-        : sort.key === "value"
+        : sort.key === "value" || sort.key === "alloc" // a share of the total: value's order
           ? Number(p.value ?? 0)
           : p.pnlPct === null
             ? -Infinity
@@ -603,9 +709,7 @@ function sortButton(
   );
 }
 
-// A position opened in place: its waiting limits one by one, then its buys a week to a row
-// (the newest six), so a coin with hundreds of orders stays short; the panel has them all.
-const WEEKS_SHOWN = 6;
+// A position opened in place: its waiting limit orders, one by one; the Orders panel has them all.
 function OpenOrders({
   orders,
   now,
@@ -614,6 +718,7 @@ function OpenOrders({
   onPanel,
   onTakeProfit,
   onAddFunds,
+  cash,
 }: {
   orders: DcaOrder[];
   now: number | null;
@@ -622,24 +727,12 @@ function OpenOrders({
   onPanel: () => void;
   onTakeProfit: () => void;
   onAddFunds: () => void;
+  cash: Money;
 }) {
+  // Limit orders only (owner, 17 Dec 2026): what's bought is in the row and under Orders.
   const waiting = orders
     .filter((o) => isOpen(o) && Number(o.price) > 0)
     .sort((a, b) => Number(b.price) - Number(a.price));
-  const done = orders.filter((o) => o.status === "filled" && Number(o.filledQuote) > 0);
-  const weeks = new Map<string, { buys: number; sells: number; spent: number; qty: number }>();
-  for (const o of done) {
-    const w = weeks.get(o.week) ?? { buys: 0, sells: 0, spent: 0, qty: 0 };
-    if (o.side === "buy") {
-      w.buys += 1;
-      w.spent += Number(o.filledQuote);
-      w.qty += Number(o.filledQty);
-    } else {
-      w.sells += 1;
-    }
-    weeks.set(o.week, w);
-  }
-  const rows = [...weeks.entries()].sort((a, b) => b[0].localeCompare(a[0]));
   const live = orders.filter((o) => o.status !== "cancelled").length;
   return (
     <>
@@ -663,32 +756,25 @@ function OpenOrders({
                     {sell ? "Selling" : "Waiting"}
                   </span>
                 </td>
-                <td className="r">{roundPrice(o.price)}</td>
+                <td className="r">{cash.price(o.price)}</td>
                 <td className="r muted">
                   {away === null
                     ? "—"
                     : `fills ${Math.abs(away).toFixed(1)}% ${away > 0 ? "higher" : "lower"}`}
                 </td>
                 <td className="r">
-                  {wholeDollars(sell ? String(Number(o.qty) * Number(o.price)) : (o.spend ?? "0"))}
+                  {cash.whole(sell ? String(Number(o.qty) * Number(o.price)) : (o.spend ?? "0"))}
                 </td>
               </tr>
             );
           })}
-          {rows.slice(0, WEEKS_SHOWN).map(([week, w]) => (
-            <tr key={week}>
-              <td>
-                <span className="pot-tag is-live">Bought</span>{" "}
-                <span className="muted">
-                  {week} · {w.buys} {w.buys === 1 ? "buy" : "buys"}
-                  {w.sells ? ` · ${w.sells} sold` : ""}
-                </span>
+          {waiting.length === 0 && (
+            <tr>
+              <td colSpan={4} className="muted">
+                No limit orders waiting.
               </td>
-              <td className="r">{w.qty > 0 ? `avg ${roundPrice(w.spent / w.qty)}` : "—"}</td>
-              <td className="r muted">—</td>
-              <td className="r">{wholeDollars(String(w.spent))}</td>
             </tr>
-          ))}
+          )}
         </tbody>
       </table>
       <PositionActions onTakeProfit={held ? onTakeProfit : undefined} onAddFunds={onAddFunds}>
@@ -702,6 +788,7 @@ function OpenOrders({
 }
 
 export default function DcaBookPage() {
+  const shown = useContext(DisplayCurrency);
   const [book, setBook] = useState<DcaBook | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
@@ -725,8 +812,13 @@ export default function DcaBookPage() {
   const [selling, setSelling] = useState<string | null>(null);
   const [adding, setAdding] = useState<string | null>(null);
   const [viewing, setViewing] = useState<{ ref: string; edit: boolean } | null>(null);
+  // Buy this week works towards the monthly goal (owner, 17 Dec 2026): what the month still
+  // needs over the weeks left; with no goal, the plan's weekly amount; the goal met, nothing.
+  const planWeekly = (book?.plan?.orders ?? []).reduce((sum, o) => sum + Number(o.spend), 0);
   const weeklyAmount = String(
-    (book?.plan?.orders ?? []).reduce((sum, o) => sum + Number(o.spend), 0) || "",
+    Math.round(Number(book?.month?.weekNeeds ?? 0)) ||
+      (book?.month?.goalAud ? 0 : planWeekly) ||
+      "",
   );
   const asked = new URLSearchParams(window.location.hash.split("?")[1] ?? "");
   const chatting = asked.has("chat");
@@ -751,7 +843,11 @@ export default function DcaBookPage() {
   const [posOpen, togglePos] = useFold("dcb-pos");
   // The positions table sorts like the Portfolio's and the Trade page's: figures high to low
   // on the first click, the coin A to Z; the plan's own order until then.
-  const [sort, setSort] = useState<{ key: DcaSort; down: boolean } | null>(null);
+  // Biggest holding first (owner, 17 Dec 2026); a header click sorts by another column.
+  const [sort, setSort] = useState<{ key: DcaSort; down: boolean } | null>({
+    key: "value",
+    down: true,
+  });
   const [chatOpen, setChatOpen] = useState(() => chatting || readFlag(CHAT_KEY));
   const openChat = (open: boolean) => {
     setChatOpen(open);
@@ -828,26 +924,8 @@ export default function DcaBookPage() {
       </main>
     );
   }
-  // One scale for the Limits column: every coin's limits, fills and average in % from now.
-  const stripScale = scaleFor(
-    book.positions.map((p) => ({
-      now:
-        Number(p.qty) > 0 && p.value !== null
-          ? Number(p.value) / Number(p.qty)
-          : Number(p.price ?? 0) || null,
-      prices: [
-        ...book.orders
-          .filter((o) => o.coin === p.coin && o.side === "buy" && o.status !== "cancelled")
-          .map((o) => Number(o.avgPrice ?? o.price ?? 0))
-          .filter((x) => x > 0),
-        ...(p.avgCost ? [Number(p.avgCost)] : []),
-      ],
-    })),
-  );
 
   const t = book.totals;
-  const p = book.progress;
-  const openTotal = openOf(book);
   // The open limits in a few words: how many, and how far the closest one is from its price.
   const limitsNow = book.orders.filter(
     (o) => isOpen(o) && o.side === "buy" && o.kind === "limit" && Number(o.price) > 0,
@@ -865,6 +943,14 @@ export default function DcaBookPage() {
     ? `${limitsNow.length} ${limitsNow.length === 1 ? "limit" : "limits"}${closestAway !== undefined ? `, closest ${closestAway.toFixed(1)}% away` : ""}`
     : "none waiting";
   const pnl = Number(t.pnl);
+  // The plan's weekly amount by coin: the Weekly buy column and each coin's target share.
+  const weeklyOf = new Map<string, number>();
+  for (const o of book.plan?.orders ?? []) {
+    weeklyOf.set(o.coin, (weeklyOf.get(o.coin) ?? 0) + Number(o.spend));
+  }
+  const weeklyTotal = [...weeklyOf.values()].reduce((x, y) => x + y, 0);
+  const anyWaiting = book.orders.some((o) => isOpen(o) && o.kind === "limit");
+  const cash = money(shown.currency, shown.rates);
 
   return (
     <main className={`wrap dcb${chatOpen ? " has-chat" : ""}`}>
@@ -873,48 +959,57 @@ export default function DcaBookPage() {
             buy and the plan's edit live on the Plan panel; adding to or taking from a coin is
             in its row. */}
         <h1 className="visually-hidden">DCA book</h1>
+        {/* Three tiles in the header's currency (owner, 17 Dec 2026): the book's value against
+            what's been put in, P&L in money and per cent, and Binance's whole USDC balance free to
+            spend beside what's locked in limit orders. */}
         <dl className="dcb-figs num">
           <div>
-            <dt>Put in</dt>
-            <dd>{wholeDollars(t.added)}</dd>
-            {p && (
-              <small>
-                week {p.week} of {p.weeks}
-              </small>
-            )}
-          </div>
-          <div>
-            <dt>Value</dt>
+            <dt>DCA value</dt>
             <dd>
-              <Live value={t.value}>{wholeDollars(t.value)}</Live>
+              <Live value={t.value}>{cash.whole(t.value)}</Live>
             </dd>
-            <small>{book.priceError ? "prices missing" : "live from Binance"}</small>
+            <small>
+              of {cash.whole(t.added)} put in
+              {book.priceError ? " · prices missing" : ""}
+            </small>
           </div>
           <div>
             <dt>P&amp;L</dt>
             <dd className={`dcb-pnl ${pnl > 0 ? "is-up" : pnl < 0 ? "is-down" : ""}`}>
-              <Live value={t.pnl}>{wholeDollars(t.pnl, true)}</Live>
+              <Live value={t.pnl}>{cash.whole(t.pnl, true)}</Live>
+              {t.pnlPct !== null && <span className="dcb-pct"> {pct1(t.pnlPct)}</span>}
             </dd>
             <small>
-              {t.pnlPct !== null ? `${signed(t.pnlPct)}% · ` : ""}fees {dollars(t.fees)}
-              {Number(t.realised) ? ` · ${wholeDollars(t.realised, true)} realised` : ""}
+              fees {cash.full(t.fees)}
+              {Number(t.realised) ? ` · ${cash.whole(t.realised, true)} realised` : ""}
             </small>
           </div>
           <div>
-            <dt>Open limits</dt>
-            <dd className={openTotal > 0 ? "dcb-open" : ""}>{wholeDollars(openTotal)}</dd>
-            <small>{openWords}</small>
+            <dt>Available funds</dt>
+            <dd>{book.funds ? cash.whole(book.funds.free) : "–"}</dd>
+            <small>
+              {book.funds
+                ? `${cash.whole(book.funds.locked)} in limit orders`
+                : "Binance unreadable"}
+              {limitsNow.length ? ` · ${openWords}` : ""}
+            </small>
           </div>
         </dl>
         <PlanPanel
           book={book}
+          cash={cash}
+          audPerUsd={Number(shown.rates?.AUD ?? book.rate)}
           actions={
             <>
               <button
                 type="button"
                 className="btn btn-small btn-accent"
                 disabled={!weeklyAmount}
-                title={`This week's ${weeklyAmount} ${book.quote}, split by your plan`}
+                title={
+                  book.month?.weekNeeds
+                    ? `${weeklyAmount} ${book.quote} this week keeps the monthly goal on track, split by your plan`
+                    : `This week's ${weeklyAmount} ${book.quote}, split by your plan`
+                }
                 onClick={() => setFunds(funds === "weekly" ? null : "weekly")}
               >
                 Buy this week
@@ -966,22 +1061,40 @@ export default function DcaBookPage() {
             <div id="dcb-pos-body">
               {
                 <div className="dcb-scroll">
-                  <table className="dcb-table" aria-label="Positions">
+                  <table className="dcb-table dcb-postable" aria-label="Positions">
+                    <colgroup>
+                      <col className="c-pos" />
+                      <col className="c-alloc" />
+                      <col className="c-val" />
+                      <col className="c-pnl" />
+                      <col className="c-in" />
+                      <col className="c-px" />
+                      <col className="c-wk" />
+                      {anyWaiting && <col className="c-lim" />}
+                    </colgroup>
                     <thead>
                       <tr>
                         <th aria-sort={ariaSort(sort, "coin")}>
                           {sortButton(sort, setSort, "coin", "Position")}
                         </th>
-                        <th aria-sort={ariaSort(sort, "added")}>
-                          {sortButton(sort, setSort, "added", "Plan to date")}
+                        <th
+                          aria-sort={ariaSort(sort, "alloc")}
+                          title={`Each coin's share of the book's value, against its share of the weekly plan; amber when more than ${ALLOC_OFF} points off.`}
+                        >
+                          {sortButton(sort, setSort, "alloc", "Allocation")}
                         </th>
-                        <th>
-                          Limits <PctKey />
+                        <th className="r" aria-sort={ariaSort(sort, "value")}>
+                          {sortButton(sort, setSort, "value", "Value")}
                         </th>
-                        <th aria-sort={ariaSort(sort, sort?.key === "pnl" ? "pnl" : "value")}>
-                          {sortButton(sort, setSort, "value", "Holding")} ·{" "}
-                          {sortButton(sort, setSort, "pnl", "P&L %")}
+                        <th className="r" aria-sort={ariaSort(sort, "pnl")}>
+                          {sortButton(sort, setSort, "pnl", "P&L")}
                         </th>
+                        <th className="r" aria-sort={ariaSort(sort, "added")}>
+                          {sortButton(sort, setSort, "added", "Invested")}
+                        </th>
+                        <th className="r">Price · avg buy</th>
+                        <th className="r">Weekly buy</th>
+                        {anyWaiting && <th>Limit orders</th>}
                       </tr>
                     </thead>
                     <tbody>
@@ -993,6 +1106,7 @@ export default function DcaBookPage() {
                             ? Number(pos.value) / Number(pos.qty)
                             : Number(pos.price ?? 0) || null;
                         const mine = book.orders.filter((o) => o.coin === pos.coin);
+                        // Under the name, the quantity held: no age or buy count (owner, 17 Dec 2026).
                         return (
                           <Fragment key={pos.coin}>
                             {/* The whole row opens the coin: the name's button is stretched over it
@@ -1010,58 +1124,91 @@ export default function DcaBookPage() {
                                 >
                                   <PositionName
                                     coin={pos.coin}
-                                    kind="DCA"
+                                    kind=""
                                     since={pos.since}
-                                    extra={
-                                      mine.length
-                                        ? `${mine.length} ${mine.length === 1 ? "order" : "orders"}`
-                                        : undefined
+                                    sub={
+                                      Number(pos.qty) > 0
+                                        ? `${qty(pos.qty)} ${pos.coin}`
+                                        : "nothing bought yet"
                                     }
                                   />
                                 </button>
                               </td>
+                              {/* Plain figures per coin (owner, 17 Dec 2026): what went in, what
+                                it's worth, the result, the average against the price, and what
+                                waits in limit orders, all in the header's currency. */}
                               <td>
-                                <WeekBar book={book} coin={pos.coin} />
-                              </td>
-                              <td className="dcb-strip-cell">
-                                <PctStrip
-                                  now={nowPx}
-                                  avg={pos.avgCost ? Number(pos.avgCost) : null}
-                                  fills={mine
-                                    .filter(
-                                      (o) =>
-                                        o.side === "buy" && o.status === "filled" && o.avgPrice,
-                                    )
-                                    .map((o) => Number(o.avgPrice))}
-                                  limits={mine
-                                    .filter(
-                                      (o) => o.side === "buy" && isOpen(o) && Number(o.price) > 0,
-                                    )
-                                    .map((o) => ({
-                                      price: Number(o.price),
-                                      spend: Number(o.spend ?? 0),
-                                    }))}
-                                  scale={stripScale}
-                                />
-                              </td>
-                              <td className="num">
-                                {/* Value with its P&L, then the average against the price now: whether
-                              this week's buys bring the average down. */}
-                                <Holding
-                                  value={pos.value === null ? null : Number(pos.value)}
-                                  pnl={n}
-                                  pnlPct={pos.pnlPct === null ? null : Number(pos.pnlPct)}
-                                  avg={
-                                    Number(pos.qty) > 0 && pos.avgCost ? Number(pos.avgCost) : null
+                                <Allocation
+                                  share={
+                                    Number(t.value) > 0 && pos.value !== null
+                                      ? (Number(pos.value) / Number(t.value)) * 100
+                                      : 0
                                   }
-                                  now={nowPx}
+                                  target={
+                                    weeklyTotal > 0
+                                      ? ((weeklyOf.get(pos.coin) ?? 0) / weeklyTotal) * 100
+                                      : null
+                                  }
+                                  held={Number(pos.qty) > 0}
                                 />
                               </td>
+                              <td className="r">
+                                <b>
+                                  <Live value={pos.value}>
+                                    {pos.value === null ? "—" : cash.whole(pos.value)}
+                                  </Live>
+                                </b>
+                              </td>
+                              <td className="r">
+                                {pos.pnl === null ? (
+                                  "—"
+                                ) : (
+                                  <span
+                                    className={
+                                      !/[1-9]/.test(cash.whole(pos.pnl, true))
+                                        ? "muted"
+                                        : n > 0
+                                          ? "up"
+                                          : "down"
+                                    }
+                                  >
+                                    <b>{cash.whole(pos.pnl, true)}</b>
+                                    {pos.pnlPct !== null && <small> ({pct1(pos.pnlPct)})</small>}
+                                  </span>
+                                )}
+                              </td>
+                              <td className="r">{cash.whole(pos.added)}</td>
+                              <td className="r">
+                                {/* Two lines, as before: the price now, then the average bought at. */}
+                                <span className="dcb-px">
+                                  <b>{cash.price(nowPx)}</b>
+                                  <small className="dcb-cell-note">
+                                    avg{" "}
+                                    {Number(pos.qty) > 0 && pos.avgCost
+                                      ? cash.price(pos.avgCost)
+                                      : "—"}
+                                  </small>
+                                </span>
+                              </td>
+                              <td className="r">
+                                {weeklyOf.get(pos.coin) ? (
+                                  cash.whole(String(weeklyOf.get(pos.coin)))
+                                ) : (
+                                  <span className="muted">—</span>
+                                )}
+                              </td>
+                              {/* Only while some limit waits (owner, 17 Dec 2026). */}
+                              {anyWaiting && (
+                                <td>
+                                  <LimitWords orders={mine} now={nowPx} cash={cash} />
+                                </td>
+                              )}
                             </tr>
                             {opened && (
                               <tr className="cps-open-row">
-                                <td colSpan={4}>
+                                <td colSpan={anyWaiting ? 8 : 7}>
                                   <OpenOrders
+                                    cash={cash}
                                     orders={mine}
                                     now={nowPx}
                                     held={Number(pos.qty) > 0}
@@ -1166,6 +1313,27 @@ export default function DcaBookPage() {
                         );
                       })}
                     </tbody>
+                    {book.positions.length > 1 && (
+                      <tfoot>
+                        <tr className="dcb-total">
+                          <th scope="row">Total</th>
+                          <td>100%</td>
+                          <td className="r">
+                            <b>{cash.whole(t.value)}</b>
+                          </td>
+                          <td className="r">
+                            <span className={pnl > 0 ? "up" : pnl < 0 ? "down" : "muted"}>
+                              <b>{cash.whole(t.pnl, true)}</b>
+                              {t.pnlPct !== null && <small> ({pct1(t.pnlPct)})</small>}
+                            </span>
+                          </td>
+                          <td className="r">{cash.whole(t.added)}</td>
+                          <td />
+                          <td className="r">{cash.whole(String(weeklyTotal))}</td>
+                          {anyWaiting && <td />}
+                        </tr>
+                      </tfoot>
+                    )}
                   </table>
                 </div>
               }
