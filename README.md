@@ -88,7 +88,7 @@ You need Docker. Copy `.env.example` to `.env` and fill it in; each setting is e
 - The Ledger: TAO by its coldkey and a Taostats key in `.env`; the other coins' public addresses are added in Settings.
 - The AI agents: an Anthropic API key and a monthly cap, or your Claude subscription. Set a spend limit in the Anthropic Console too.
 
-Then run `docker compose up --build` and open http://127.0.0.1:5180 or http://tradedesk.localhost:5180 (or the `DESK_PORT` and `DESK_NAME` you set; `DESK_PORT=80` drops the number). Set your limits before it will trade.
+Then run `docker compose up --build` and open http://127.0.0.1:5180 or http://tradedesk.localhost:5180 (or your `DESK_PORT` and `DESK_NAME`; port 80 drops the number). Set your limits before it will trade.
 
 <details>
 <summary><b>Where things are kept, backtests from the terminal, and working on the code</b></summary>
