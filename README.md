@@ -1,6 +1,6 @@
 <div align="center">
 
-# trading-desk
+# Trading Desk
 
 **An AI-native crypto trading desk for one owner, running on their own machine.**
 
@@ -9,40 +9,31 @@ It reads what's held on Binance and on a Ledger, runs a long-term weekly DCA boo
 [![Tests](https://img.shields.io/badge/tests-523%20pytest%20%C2%B7%20145%20vitest-2EA44F)](#status)
 [![Runs locally](https://img.shields.io/badge/runs-locally%20in%20Docker-0B6B74)](#run-it)
 [![Spot only](https://img.shields.io/badge/Binance-spot%20only%2C%20no%20withdrawals-0B6B74)](#security)
-[![Licence](https://img.shields.io/badge/licence-MIT-555)](LICENSE)
 
-[See it work](#see-it-work) · [Start here](#start-here) · [Security](#security) · [Status](#status) · [Run it](#run-it)
+[The problem](#the-problem) · [What it does](#what-it-does) · [Security](#security) · [Run it](#run-it) · [Status](#status)
 
 <img src="docs/images/portfolio.png" width="900" alt="The Portfolio page on demo data: value, profit and loss, the share held on the Ledger, an allocation donut and the holdings table.">
 
 </div>
 
-> A prototype for its owner's own use, built from [sdlc-template](https://github.com/euginevd/sdlc-template). It isn't financial advice and isn't a service. The screenshot is demo data.
+> A prototype for its owner's own use. It isn't financial advice and isn't a service. The screenshot is demo data.
 
 ## The problem
 
-Holdings sit on an exchange and a hardware wallet, deciding when to buy means reading charts and news separately, and a weekly DCA plan slips when done by hand. An AI agent can do the reading, but mustn't move money on its own. The desk shows everything held on one screen, has agents propose orders with their reasons, and checks every order in code against the owner's limits.
+Holdings sit on an exchange and a hardware wallet. Deciding when to buy means reading charts and news separately, and a weekly buying plan (dollar-cost averaging, or DCA) slips when it's done by hand.
 
-## See it work
-
-`DEMO=1` runs the whole desk on made-up figures, with no keys and nothing real:
-
-```bash
-cp .env.example .env   # then set DEMO=1
-docker compose up --build --remove-orphans
-```
-
-Open http://127.0.0.1:5180: every page fills with demo data, and the side panel's kill switch stops every bot and refuses every new order.
-
-## Start here
-
-| You are | Read first |
-|---|---|
-| The owner, setting it up | [Run it](#run-it), then [`.env.example`](.env.example) and the [spec's limits](docs/spec.md) |
-| Working on the code | [AGENTS.md](AGENTS.md), [TODO.md](TODO.md) and the [docs map](docs/README.md) |
-| Checking the security | [Security](#security), the [threat model](docs/threat-model.md) and the [accepted trade-offs](guides/03-security-trade-offs.md) |
+An AI agent can do the reading, but mustn't move money on its own. So agents propose orders, and code checks each one against the owner's limits.
 
 ## What it does
+
+- **Shows everything held** on Binance and the Ledger, with targets, drift and tax lots.
+- **Runs two books:** a long-term weekly DCA book, and a small trading account at 1% risk a trade.
+- **Proposes, with reasons.** Each order an agent suggests waits for the owner's approval.
+- **Tests ideas first.** Backtests run a trading style on up to 3 months of one coin.
+- **Keeps the records:** a trade journal, this financial year's tax, and an audit log.
+
+<details>
+<summary><b>The ten pages,</b> and what each one does</summary>
 
 | Page | What it does |
 |---|---|
@@ -57,6 +48,8 @@ Open http://127.0.0.1:5180: every page fills with demo data, and the side panel'
 | Profile | Your Investment Policy Statement, versioned, with a pre-trade check and My agents |
 | Settings | Keys, AI provider and usage, Telegram, limits, Ledger addresses and a switch per page |
 
+</details>
+
 ## Security
 
 The limits every stage keeps ([spec](docs/spec.md) 10):
@@ -68,19 +61,22 @@ The limits every stage keeps ([spec](docs/spec.md) 10):
 5. Only the desk is published, on `127.0.0.1`. The api answers the desk's own page and nothing else.
 6. Every exchange call, AI call, order and settings change goes in an add-only audit log.
 
-## Status
-
-| State | What |
-|---|---|
-| Built and tested locally | Every page above, the agents and scheduler, Telegram approvals and the Freqtrade backtests. Every PR runs 523 pytest and 145 Vitest tests |
-| Switched on | App checks, security and image scans, CodeQL, and Claude's review as a required check on every PR |
-| Built but switched off | Hosting (decision 14): the AWS bootstrap and Terraform workflow idle until it comes back |
-| Next | Backtest results on Scan now, dca-agent chat on Telegram, each style's exits after the fill, and fixes left from the 20 Nov audit ([TODO](TODO.md) 24 to 29) |
-| Later | Bybit and leverage, DEX leverage and DeFi, then a decision on commercialising after three months of use (decision 6) |
-
-Every requested item and its state is in [TODO.md](TODO.md), and every feature in [docs/features.md](docs/features.md). Changes by date: [CHANGELOG.md](CHANGELOG.md).
+Risks and controls: the [threat model](docs/threat-model.md) and the accepted [trade-offs](guides/03-security-trade-offs.md).
 
 ## Run it
+
+### Try the demo
+
+`DEMO=1` runs the whole desk on made-up figures, with no keys and nothing real:
+
+```bash
+cp .env.example .env   # then set DEMO=1
+docker compose up --build --remove-orphans
+```
+
+Open http://127.0.0.1:5180: every page fills with demo data, and the side panel's kill switch stops every bot and refuses every new order.
+
+### Use your own accounts
 
 You need Docker. Copy `.env.example` to `.env` and fill it in; each setting is explained there.
 
@@ -99,6 +95,18 @@ Then run `docker compose up --build` and open http://127.0.0.1:5180 or http://tr
 - After adding or removing tests: `uv run python scripts/readme-counts.py --write`. CI fails when the counts drift.
 
 </details>
+
+## Status
+
+| State | What |
+|---|---|
+| Built and tested locally | Every page above, the agents and scheduler, Telegram approvals and the Freqtrade backtests. Every PR runs 523 pytest and 145 Vitest tests |
+| Switched on | App checks, security and image scans, CodeQL, and Claude's review as a required check on every PR |
+| Built but switched off | Hosting (decision 14): the AWS bootstrap and Terraform workflow idle until it comes back |
+| Next | Backtest results on Scan now, dca-agent chat on Telegram, each style's exits after the fill, and fixes left from the 20 Nov audit ([TODO](TODO.md) 24 to 29) |
+| Later | Bybit and leverage, DEX leverage and DeFi, then a decision on commercialising after three months of use (decision 6) |
+
+Requested items are in [TODO.md](TODO.md), and every feature in [docs/features.md](docs/features.md).
 
 ## Repository map
 
@@ -119,9 +127,7 @@ Then run `docker compose up --build` and open http://127.0.0.1:5180 or http://tr
 
 </details>
 
-## Companion project
-
-[sdlc-template](https://github.com/euginevd/sdlc-template) is the template this repo was started from. It provides the agent rules, the gates and the pipeline that scans every change. Lessons from building the desk go back into it (AGENTS.md rule 20).
+The [docs map](docs/README.md) lists every page. Started from [sdlc-template](https://github.com/euginevd/sdlc-template), now archived.
 
 ---
 
