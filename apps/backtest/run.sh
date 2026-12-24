@@ -63,18 +63,18 @@ one() {
   end="$(date -u +%Y%m%d)" # FreqAI refuses an open-ended range; today's candles aren't closed
   echo "== $name${only:+ ($only)}: candles for the last $from days =="
   # shellcheck disable=SC2086 # the timeframes are separate words on purpose
-  run backtest download-data "${configs[@]}" --days "$from" --timeframes $tfs
+  run backtest-cli download-data "${configs[@]}" --days "$from" --timeframes $tfs
   # and anything older than what's already kept (a new download only adds what's newer)
   # shellcheck disable=SC2086
-  run backtest download-data "${configs[@]}" --days "$from" --timeframes $tfs --prepend
+  run backtest-cli download-data "${configs[@]}" --days "$from" --timeframes $tfs --prepend
   # and daily candles from 420 days before the start: the Bear filter reads BTC's 200-day
   # average, and Freqtrade loads up to 400 startup candles on the daily too (audit 22)
-  run backtest download-data "${configs[@]}" --days "$((range + 420))" --timeframes 1d --prepend
+  run backtest-cli download-data "${configs[@]}" --days "$((range + 420))" --timeframes 1d --prepend
   echo "== $name${only:+ ($only)}: backtest from $start =="
-  run backtest backtesting "${configs[@]}" ${extra[@]+"${extra[@]}"} \
+  run backtest-cli backtesting "${configs[@]}" ${extra[@]+"${extra[@]}"} \
     --strategy "$strategy" --timerange "${TIMERANGE:-$start-$end}" --fee 0.001 \
     --export trades --cache none
-  run --entrypoint python backtest /freqtrade/report.py
+  run --entrypoint python backtest-cli /freqtrade/report.py
 }
 
 mkdir -p local/backtest
