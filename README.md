@@ -88,13 +88,13 @@ You need Docker. Copy `.env.example` to `.env` and fill it in; each setting is e
 - The Ledger: TAO by its coldkey and a Taostats key in `.env`; the other coins' public addresses are added in Settings.
 - The AI agents: an Anthropic API key and a monthly cap, or your Claude subscription. Set a spend limit in the Anthropic Console too.
 
-Then run `docker compose up --build` and open http://127.0.0.1:5180 or http://tradedesk.localhost:5180 (or your `DESK_PORT` and `DESK_NAME`; port 80 drops the number). Set your limits before it will trade. When updating, run `docker compose down` first.
+Then run `docker compose up --build --remove-orphans` and open http://127.0.0.1:5180 or http://tradedesk.localhost:5180 (or your `DESK_PORT` and `DESK_NAME`; port 80 drops the number). Set your limits before it will trade.
 
 <details>
 <summary><b>Where things are kept, backtests from the terminal, and working on the code</b></summary>
 
 - The audit log is `local/audit.jsonl`; the books, watchlists and settings are in `local/desk.sqlite`; agent profiles are in `local/agents/`; backtest results are in `local/backtest/`.
-- The `backtest` container starts with the rest. Backtests use no keys and never place an order. From the terminal: `bash apps/backtest/run.sh swing` (or `scalp`, `day`, `position`, `swing-ai`, `all`). Paper trading is in [apps/backtest](apps/backtest/README.md).
+- `backtest` starts with the rest. Backtests use no keys and never place an order. From the terminal: `bash apps/backtest/run.sh swing` (or `scalp`, `day`, `position`, `swing-ai`, `all`). Paper trading is in [apps/backtest](apps/backtest/README.md).
 - Working on the code: once per clone, `bash scripts/setup.sh` and `cd apps/desk && npm ci`. Then, in two terminals from the repo root, `uv run python -m api.local` and `cd apps/desk && npm run dev`.
 - After adding or removing tests: `uv run python scripts/readme-counts.py --write`. CI fails when the counts drift.
 
