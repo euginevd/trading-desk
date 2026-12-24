@@ -34,3 +34,4 @@ To add one: its line here, and its record, in the same form, at the end of the n
 106. The desk also opens by a name under `.localhost` (`tradedesk.localhost`, `DESK_NAME`); the api allows that name alongside 127.0.0.1 and localhost. [Record](decisions/from-58.md)
 107. The DCA page: three tiles (value against put in, P&L, Binance's free and locked USDC), a positions table of plain figures with a total, and the Plan as the month against a monthly A$ goal that Buy this week works towards; all in the header's currency. [Record](decisions/from-58.md)
 108. One book: the Trading account's trades and waiting limits move into the DCA book (`api.pot_merge`, once); Trade shows the DCA book alone, and Trades and Market scan sit behind their own switch, off. [Record](decisions/from-58.md)
+109. The containers are `web`, `app` and `backtest`; SQLite stays, so there is no `db`. [Record](decisions/from-58.md)

@@ -29,7 +29,7 @@ Holdings sit on an exchange and a hardware wallet, deciding when to buy means re
 
 ```bash
 cp .env.example .env   # then set DEMO=1
-docker compose up --build
+docker compose up --build --remove-orphans
 ```
 
 Open http://127.0.0.1:5180: every page fills with demo data, and the side panel's kill switch stops every bot and refuses every new order.
@@ -94,7 +94,7 @@ Then run `docker compose up --build` and open http://127.0.0.1:5180 or http://tr
 <summary><b>Where things are kept, backtests from the terminal, and working on the code</b></summary>
 
 - The audit log is `local/audit.jsonl`; the books, watchlists and settings are in `local/desk.sqlite`; agent profiles are in `local/agents/`; backtest results are in `local/backtest/`.
-- The `backtest-worker` starts with the rest. Backtests use no keys and never place an order. From the terminal: `bash apps/backtest/run.sh swing` (or `scalp`, `day`, `position`, `swing-ai`, `all`). Paper trading is in [apps/backtest](apps/backtest/README.md).
+- `backtest` starts with the rest. Backtests use no keys and never place an order. From the terminal: `bash apps/backtest/run.sh swing` (or `scalp`, `day`, `position`, `swing-ai`, `all`). Paper trading is in [apps/backtest](apps/backtest/README.md).
 - Working on the code: once per clone, `bash scripts/setup.sh` and `cd apps/desk && npm ci`. Then, in two terminals from the repo root, `uv run python -m api.local` and `cd apps/desk && npm run dev`.
 - After adding or removing tests: `uv run python scripts/readme-counts.py --write`. CI fails when the counts drift.
 
