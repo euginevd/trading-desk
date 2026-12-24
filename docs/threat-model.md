@@ -8,8 +8,8 @@ The desk on the owner's machine, in Docker. STRIDE on the data flow below, mappe
 flowchart LR
   subgraph machine ["Owner's machine: 127.0.0.1 only"]
     owner[Owner's browser]
-    web((web container: desk))
-    api((app container: api))
+    web((web: desk))
+    api((app: api))
     env[(.env keys)]
     db[(local/: SQLite and audit log)]
   end
