@@ -15,7 +15,7 @@ Mistakes an agent has made, each with its one-line fix, by area ([AGENTS.md](../
 9. Don't write Python or TypeScript edits through a bash heredoc: backslash escapes arrive mangled, and an apostrophe in the body can break the parse. Use the Edit or Write tool; a bare `cat > file` with no heredoc waits on stdin and hangs.
 10. Before deleting CSS rules no source names, grep for classes built in template strings (`` `on-${side}` ``, `is-${tone}`), and read the whole list, not a `head`.
 11. Before naming a new CSS class, grep the stylesheets for it: a new `tr-call` took the coin list's existing styles.
-12. Docker Compose v5 on Windows refuses its bake build ("--allow=fs.read"): `BUILDX_BAKE_ENTITLEMENTS_FS=0 docker compose up -d --build`.
+12. Docker Compose v5 on Windows refuses its bake build ("--allow=fs.read"): `BUILDX_BAKE_ENTITLEMENTS_FS=0 docker compose up -d --build --remove-orphans`.
 13. A saved Profile version keeps its typed fields: after a parser change, profile.md needs a real edit or new version.
 13a. Git Bash rewrites container paths in `docker compose run` and `exec` arguments (`/tmp/x` became `C:/.../Temp/x`): prefix the command with `MSYS_NO_PATHCONV=1`.
 13b. Freqtrade: FreqAI backtests refuse an open-ended `--timerange`, and `download-data --days` only adds candles newer than those kept: give an end date, and run it again with `--prepend` for older history.

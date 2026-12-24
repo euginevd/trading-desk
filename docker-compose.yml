@@ -1,4 +1,4 @@
-# The desk on your machine (decision 14): docker compose up --build, then http://127.0.0.1:5180
+# The desk on your machine (decision 14): docker compose up --build --remove-orphans, then http://127.0.0.1:5180
 # or http://tradedesk.localhost:5180 (or the DESK_PORT and DESK_NAME you set in .env).
 # Three containers: web (the desk's pages), app (the api) and backtest (the Backtest page's runs).
 # Only web is published, and only on 127.0.0.1; the api is reachable from the desk alone.
