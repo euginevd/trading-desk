@@ -29,7 +29,7 @@ An AI agent can do the reading, but mustn't move money on its own. So agents pro
 - **Shows everything held** on Binance and the Ledger, with targets, drift and tax lots.
 - **Runs two books:** a long-term weekly DCA book, and a small trading account at 1% risk a trade.
 - **Proposes, with reasons.** Each order an agent suggests waits for the owner's approval.
-- **Tests ideas first.** Backtests run a trading style on up to 3 months of one coin.
+- **Tests ideas first,** by backtesting a trading style.
 - **Keeps the records:** a trade journal, this financial year's tax, and an audit log.
 
 <details>
@@ -74,7 +74,7 @@ cp .env.example .env   # then set DEMO=1
 docker compose up --build --remove-orphans
 ```
 
-Open http://127.0.0.1:5180: every page fills with demo data, and the side panel's kill switch stops every bot and refuses every new order.
+Open http://127.0.0.1:5180: every page fills with demo data, and you can try the kill switch in the side panel.
 
 ### Use your own accounts
 
