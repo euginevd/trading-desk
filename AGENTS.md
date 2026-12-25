@@ -14,7 +14,7 @@ The same for every project; the business and the project are in the docs below. 
 
 1. Always: [docs/spec.md](docs/spec.md) (its `Profile` first), [docs/features.md](docs/features.md), [TODO.md](TODO.md) and the current `docs/plan-<name>.md`, if there is one.
 2. Code: [docs/code-standards.md](docs/code-standards.md); UI: [docs/design-system.md](docs/design-system.md).
-3. Changing an approach: [docs/decisions.md](docs/decisions.md); a security finding: [guides/03-security-trade-offs.md](guides/03-security-trade-offs.md). Don't reopen what's settled unasked.
+3. Changing an approach: [docs/decisions.md](docs/decisions.md). A new decision starts from [docs/decisions/template.md](docs/decisions/template.md), and its name is its topic in a word or two. When one replaces another, mark the old one Superseded and move it to `docs/decisions/archive/` in the same pull request; a security finding: [guides/03-security-trade-offs.md](guides/03-security-trade-offs.md). Don't reopen what's settled unasked.
 4. Users, data, auth or endpoints: [docs/threat-model.md](docs/threat-model.md). Cost: [docs/costs.md](docs/costs.md).
 5. Before working in an area, its section of [docs/known-mistakes.md](docs/known-mistakes.md); the Repo and Docs sections every session.
 
