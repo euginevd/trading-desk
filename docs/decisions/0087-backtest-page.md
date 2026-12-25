@@ -1,0 +1,9 @@
+# 0087. Backtest page
+
+**Status:** Accepted, 20 November 2026
+
+## Decision
+
+The Backtest page, with a file queue to a worker.
+
+The owner asked to test the backtests from the desk, then, after how TradingView's Strategy Tester, FreqUI and QuantConnect do it, approved a page of its own after Trade: a run bar, the worker's steps, tiles, an equity curve in R, breakdowns by setup, exit and year, every trade, kept runs to compare, and each New trade style card's newest record. Paper trading on the page waits. How the api reaches Freqtrade, of three: the Docker socket (refused: it hands the api root on the machine), Freqtrade's webserver mode (refused: its own credentials, one config per process so FreqAI's configs don't fit, and data downloads not clearly offered), or a file queue (chosen). The api writes a checked request to `local/backtest/jobs`; `backtest-worker`, the pinned Freqtrade image always on with no port, re-checks it and runs the same commands as `run.sh` from an argument list, writing its status and log beside it; one run at a time, cancellable. The R measure moved from `report.py` into `api/backtest_report.py` (stdlib only, imported by the api, `report.py` and the worker), and the styles' commands into `api/backtest_runs.py`; `run.sh` keeps its own table for now. After using it the owner simplified it the same day: pick a type, one coin from the Trade screener's top 100 USDC coins (the list it saves daily; BTC's candles are fetched beside it for the regime), and 1 or 3 months, at most 3 (`usdc.json` sets the stake); the AI filter left the page (the api still takes it); only runs started from the page are listed, never `run.sh`'s, and the earlier results were cleared. Offering it to others later is a move to production (a separate app and account, never the desk), decided at the commercialising review (decision 6).

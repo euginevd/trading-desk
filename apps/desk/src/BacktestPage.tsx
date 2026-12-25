@@ -424,8 +424,7 @@ function Progress({
       </ol>
       {job.state === "queued" && !workerOn && (
         <p className="wait">
-          Waiting for the backtest worker. Start it with{" "}
-          <code>docker compose up -d backtest-worker</code>.
+          Waiting for the backtest worker. Start it with <code>docker compose up -d backtest</code>.
         </p>
       )}
       {job.log.length > 0 && <pre className="bt-log">{job.log.slice(-4).join("\n")}</pre>}
@@ -763,7 +762,7 @@ export default function BacktestPage() {
         <div className="alert notice" role="status">
           <span>
             The backtest worker isn&apos;t running, so a new run would wait. Start it with{" "}
-            <code>docker compose up -d backtest-worker</code>.
+            <code>docker compose up -d backtest</code>.
           </span>
         </div>
       )}
