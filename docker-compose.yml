@@ -1,10 +1,11 @@
-# The desk on your machine (decision 14): docker compose up --build, then http://127.0.0.1:5180
+# The desk on your machine (decision 14): docker compose up --build --remove-orphans, then http://127.0.0.1:5180
 # or http://tradedesk.localhost:5180 (or the DESK_PORT and DESK_NAME you set in .env).
-# Only the desk is published, and only on 127.0.0.1; the api is reachable from the desk alone.
+# Three containers: web (the desk's pages), app (the api) and backtest (the Backtest page's runs).
+# Only web is published, and only on 127.0.0.1; the api is reachable from the desk alone.
 name: trading-desk
 
 services:
-  api:
+  app:
     build:
       context: .
       dockerfile: apps/api/Dockerfile
@@ -22,7 +23,12 @@ services:
       # The Freqtrade containers' network: from it, that one route answers and nothing else,
       # whatever Host header they send (audit 18).
       DESK_BOTS_NET: ${DESK_BOTS_SUBNET:-172.30.250.0/24}
-    networks: [default, bots]
+    # `api` is the name the desk's nginx.conf and the paper bot call, and the only one the api accepts.
+    networks:
+      default:
+        aliases: [api]
+      bots:
+        aliases: [api]
     volumes:
       - ./local:/app/local # SQLite and the audit log stay on your disk
       - ./.env:/app/.env # read at start; the Settings page writes the AI credentials back
@@ -31,14 +37,14 @@ services:
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
 
-  desk:
+  web:
     build:
       context: .
       dockerfile: apps/desk/Dockerfile
     ports:
       - "127.0.0.1:${DESK_PORT:-5180}:8080"
     depends_on:
-      api:
+      app:
         condition: service_healthy
     restart: unless-stopped
     # No Linux capabilities and no privilege gain: both run as non-root and need neither.
@@ -50,7 +56,7 @@ services:
   #   PAPER_STRATEGY=DeskSwingAI PAPER_AI=ai-swing.json docker compose --profile paper up -d paper
   # The strategies call the desk's own screener (mounted read-only), so they test the same
   # rules New trade uses. No keys: Binance's public candles only; nothing is ever placed.
-  backtest: &freqtrade
+  backtest-cli: &freqtrade
     # The latest release, with FreqAI's models, pinned by digest: a re-pushed tag can't change
     # what runs (audit 18).
     image: freqtradeorg/freqtrade:2026.10_freqai@sha256:8ab9efee447bedb5b9e31eeaaca0b11252168d6d86c57404c3494d5b43f5538c
@@ -71,7 +77,7 @@ services:
 
   # The Backtest page's runs (decision 87): the api queues a checked request in
   # local/backtest/jobs and this runs it, one at a time. No port, no keys, no Docker socket.
-  backtest-worker:
+  backtest:
     <<: *freqtrade
     profiles: []
     entrypoint: ["python", "/freqtrade/worker.py"]
@@ -111,7 +117,7 @@ services:
     restart: unless-stopped
 
 networks:
-  # The Freqtrade containers (backtest, backtest-worker, paper) and the api. Its fixed range lets
+  # The Freqtrade containers (backtest, backtest-cli, paper) and the app. Its fixed range lets
   # the api tell their requests from the desk's; change DESK_BOTS_SUBNET in .env if it clashes
   # with a network you already have.
   bots:

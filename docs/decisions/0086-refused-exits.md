@@ -1,0 +1,9 @@
+# 0086. Refused exits
+
+**Status:** Accepted, 20 November 2026
+
+## Decision
+
+Exits refused past the stop sell at market; the Trade page audit.
+
+The owner asked for an audit of the Trade page and its fixes. A fill whose price was already past the stop (a fast drop through a waiting limit), or whose stop was raised just as the price fell under it, had its OCO refused by Binance every 30 seconds while the coins sat unprotected. Now, when an exit is refused and the price now is at or past the stop or the target, the desk sells the rest at market, as that leg would have, logs and audits why, and puts nothing back on a second refusal (no loop; the next sync tries again, and a refused sell is said once in the trade's note and log). It never sells while a close or add for the trade is still unanswered, since that one may have sold already. It's the owner's own stop doing its job, not a new decision to sell; the kill switch never blocked exits (decision 73). The audit's other fixes: a fill is followed again if a Binance read fails mid-step instead of saved half-done; adds count toward the daily limit and meet the month-loss, stop-out and Bear rules; cancelling an entry sent without an answer cancels it on Binance too; a failed cancel of the exits no longer says the trade closed. On the page: a late price-now reply can no longer switch a review to market; reward to risk is after fees, as the api checks it; a failed sizing blocks Review; the chat's batch can be stopped; the trade panel follows the 30-second refresh; the page says when trading is off and when its figures are stale. Left for later (TODO): partial entry fills under Binance's smallest order (dust, held as an open trade with no exit), open risk and cash not counting what a reduce sold, and a proposal's stored expiry not re-checked when the page omits it.
