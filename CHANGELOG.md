@@ -4,6 +4,7 @@ One line per change the owner would notice, newest first, by the date it merged.
 
 ## Unreleased
 
+- README reads top down: no Start here, the demo sits with the run steps, and the page list is folded.
 - README reshaped to the outline shared with aml-agents and landing-zones: the problem, a demo run, Start here, one status table, generated test counts and folded reference. Adds `docs/README.md`, CODEOWNERS, this changelog and a code of conduct.
 
 ## 5 Dec 2026

@@ -8,7 +8,7 @@ and needs no keys: Binance's public candles only.
 
 From the desk: the **Backtest** page (http://127.0.0.1:5180/#/backtest) picks a type, one coin
 from the Trade screener's top 100 USDC coins and up to 3 months, runs it through the
-`backtest-worker` container (`worker.py`, which starts with `docker compose up`) and lists only
+`backtest` container (`worker.py`, which starts with `docker compose up`) and lists only
 the runs started there (decision 87). The terminal runs below don't show on the page.
 
 From the terminal:
@@ -52,7 +52,7 @@ trading-agent first, through the desk (which must be running), and only a take g
 PAPER_STRATEGY=DeskSwing docker compose --profile paper up -d paper
 PAPER_STRATEGY=DeskSwingAI PAPER_AI=ai-swing.json docker compose --profile paper up -d paper  # with FreqAI too
 docker compose logs -f paper
-docker compose --profile backtest run --rm backtest show-trades --db-url sqlite:////freqtrade/user_data/paper.sqlite
+docker compose --profile backtest run --rm backtest-cli show-trades --db-url sqlite:////freqtrade/user_data/paper.sqlite
 ```
 
 ## What it tests
