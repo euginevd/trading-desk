@@ -133,29 +133,42 @@ export function Holding({
   );
 }
 
-// The open row's actions: take profit and add funds first, then the page's own.
+// The open row's actions: Add funds, the page's own (Orders), then Take profit (owner, 28 Dec 2026). Neither is
+// lit until its panel is open (owner, 28 Dec 2026): a lit Take profit read as advice to sell.
 export function PositionActions({
   onTakeProfit,
   onAddFunds,
+  open = null,
   children,
 }: {
   onTakeProfit?: () => void;
   onAddFunds?: () => void;
+  open?: "take" | "add" | null;
   children?: ReactNode;
 }) {
   return (
     <div className="pos-actions">
-      {onTakeProfit && (
-        <button type="button" className="btn btn-small btn-accent" onClick={onTakeProfit}>
-          Take profit
-        </button>
-      )}
       {onAddFunds && (
-        <button type="button" className="btn btn-small" onClick={onAddFunds}>
+        <button
+          type="button"
+          className={`btn btn-small${open === "add" ? " btn-accent" : ""}`}
+          aria-pressed={open === "add"}
+          onClick={onAddFunds}
+        >
           Add funds
         </button>
       )}
       {children}
+      {onTakeProfit && (
+        <button
+          type="button"
+          className={`btn btn-small${open === "take" ? " btn-accent" : ""}`}
+          aria-pressed={open === "take"}
+          onClick={onTakeProfit}
+        >
+          Take profit
+        </button>
+      )}
     </div>
   );
 }

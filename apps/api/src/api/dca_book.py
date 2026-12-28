@@ -58,6 +58,7 @@ COIN = re.compile(r"[A-Z0-9]{1,10}")
 MAX_PLAN_ORDERS = 12
 MAX_WEEKS = 520
 MAX_GOAL_AUD = 1_000_000
+TIERS = ("Core", "Conviction", "Satellite", "Speculative")  # the Positions table's groups
 
 
 # A DCA week is named by its Friday (the buying window opens Friday 7pm, Sydney, and closes
@@ -187,7 +188,23 @@ def parse_plan(body: dict[str, Any]) -> dict[str, Any]:
         if amount > MAX_GOAL_AUD:
             raise Refused(f"The monthly goal must be at most A${MAX_GOAL_AUD:,}.")
         plan["goalAud"] = plain(amount)
+    # Each coin's tier (owner, 28 Dec 2026), from the owner's Profile: the Positions table groups
+    # by it. Optional; a coin left out goes ungrouped.
+    plan |= parse_tiers(body.get("tiers"))
     return plan
+
+
+def parse_tiers(raw: object) -> dict[str, dict[str, str]]:
+    """{"tiers": each coin's tier, one of TIERS}, or nothing when none are given."""
+    if not isinstance(raw, dict) or not raw:
+        return {}
+    kept: dict[str, str] = {}
+    for key, value in cast(dict[object, object], raw).items():
+        coin = str(key).upper()
+        if not COIN.fullmatch(coin) or value not in TIERS:
+            raise Refused(f"Each tier must be one of {', '.join(TIERS)}, by coin.")
+        kept[coin] = str(value)
+    return {"tiers": kept}
 
 
 # Positions, from the filled part of every order, oldest first.
@@ -341,6 +358,8 @@ class DcaBook:
         old = self.plan() or {}
         if "goalAud" not in body and old.get("goalAud"):
             plan["goalAud"] = old["goalAud"]  # a save without the field keeps the goal
+        if "tiers" not in body and old.get("tiers"):
+            plan["tiers"] = old["tiers"]  # and the tiers
         self._store.set_setting(PLAN_KEY, json.dumps(plan))
         total = sum((Decimal(o["spend"]) for o in plan["orders"]), ZERO)
         self._audit.record("dca", "Plan", f"{plain(total)} a week for {plan['weeks']} weeks")

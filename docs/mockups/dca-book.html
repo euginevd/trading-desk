@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Mockup · DCA book, redesigned</title>
+<style>
+  :root {
+    --bg: #070b0d; --bar: #090e11; --panel: #0d1418; --panel-2: #121b20;
+    --line: #172228; --line-2: #213038; --text: #e9eff1; --muted: #8b99a2; --dim: #808e97;
+    --accent: #50d2c1; --accent-ink: #04110f; --accent-soft: rgba(80,210,193,.12);
+    --up: #2ebd85; --down: #f0616d; --wait: #e8b04b;
+    --up-soft: rgba(46,189,133,.12); --down-soft: rgba(240,97,109,.12); --wait-soft: rgba(232,176,75,.12);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+  .serif { font-family: Newsreader, Georgia, serif; font-weight: 400; }
+  .frame { display: grid; grid-template-columns: 232px 1fr; gap: 14px; padding: 12px; min-height: 100svh; }
+  .rail { background: var(--bar); border: 1px solid var(--line); border-radius: 22px; padding: 18px 14px; display: flex; flex-direction: column; gap: 6px; }
+  .rail .brand { font: 600 19px Newsreader, Georgia, serif; margin: 0 6px 18px; }
+  .rail a { color: var(--muted); text-decoration: none; padding: 9px 12px; border-radius: 12px; }
+  .rail a.on { background: var(--panel-2); color: var(--text); }
+  .rail .grow { flex: 1; }
+  .rail .conn { display: flex; justify-content: space-between; color: var(--muted); font-size: 13px; padding: 6px 12px; }
+  .rail .conn i { width: 7px; height: 7px; border-radius: 50%; background: var(--up); align-self: center; }
+  .main { max-width: 1320px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
+  .top { display: flex; justify-content: space-between; align-items: center; padding: 4px 4px 0; }
+  .tabs { display: flex; gap: 6px; }
+  .pill { padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line-2); color: var(--muted); font-size: 13px; background: transparent; }
+  .pill.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+  .total { text-align: right; } .total b { font-size: 16px; } .total small { display: block; color: var(--dim); font-size: 12px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; }
+  .muted { color: var(--muted); } .dim { color: var(--dim); }
+  .up { color: var(--up); } .down { color: var(--down); } .wait { color: var(--wait); }
+  .btn { border: 1px solid var(--line-2); background: var(--panel-2); color: var(--text); border-radius: 10px; padding: 8px 14px; font: 600 13px Inter, sans-serif; cursor: pointer; white-space: nowrap; }
+  .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .btn.small { padding: 5px 10px; font-size: 12px; }
+
+  /* 1. The sentence and the four figures */
+  .hero { display: grid; grid-template-columns: 1fr auto; gap: 24px; padding: 16px 22px; align-items: end; }
+  .hero h1 { margin: 0; font: 400 26px/1.25 Newsreader, Georgia, serif; max-width: 760px; }
+  .hero h1 em { font-style: normal; color: var(--down); }
+  .figs { display: grid; grid-template-columns: repeat(4, auto); gap: 0; }
+  .figs div { padding: 0 22px; border-left: 1px solid var(--line); }
+  .figs div:first-child { border-left: 0; }
+  .figs span { display: block; color: var(--muted); font-size: 12px; }
+  .figs b { font-size: 22px; font-weight: 600; }
+  .figs small { display: block; color: var(--dim); font-size: 12px; }
+
+  /* 2. This week, and the mix */
+  .row2 { display: grid; grid-template-columns: 1.25fr 1fr; gap: 12px; }
+  .week { padding: 14px 20px; display: grid; gap: 10px; }
+  .head { display: flex; justify-content: space-between; align-items: baseline; }
+  .head h2 { margin: 0; font-size: 16px; } .head small { color: var(--muted); font-size: 12px; }
+  .meter { display: flex; height: 12px; border-radius: 999px; overflow: hidden; background: var(--panel-2); }
+  .meter i { display: block; height: 100%; }
+  .meter .bought { background: var(--accent); }
+  .meter .waiting { background: repeating-linear-gradient(-45deg, var(--wait) 0 4px, rgba(232,176,75,.45) 4px 8px); }
+  .legend { display: flex; gap: 18px; font-size: 12px; color: var(--muted); flex-wrap: wrap; }
+  .legend b { color: var(--text); font-weight: 600; }
+  .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .weekfoot { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .weekfoot p { margin: 0; color: var(--muted); font-size: 13px; }
+  .month { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--muted); }
+  .month .bar { flex: 1; height: 4px; border-radius: 999px; background: var(--panel-2); overflow: hidden; }
+  .month .bar i { display: block; height: 100%; width: 60%; background: var(--muted); }
+
+  .mix { padding: 14px 20px; display: grid; gap: 9px; }
+  .stack { display: flex; height: 22px; border-radius: 8px; overflow: hidden; gap: 2px; }
+  .stack span { display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; color: #04110f; white-space: nowrap; overflow: hidden; }
+  .stack.target span { opacity: .38; }
+  .mixrow { display: grid; grid-template-columns: 52px 1fr; align-items: center; gap: 10px; font-size: 12px; color: var(--muted); }
+  .drift { font-size: 12px; color: var(--muted); margin: 0; }
+  .drift b { color: var(--wait); font-weight: 600; }
+
+  /* 3. Positions */
+  .pos { padding: 6px 0 4px; }
+  .pos .head { padding: 10px 20px 4px; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font: 500 12px Inter, sans-serif; color: var(--muted); padding: 8px 16px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  td { padding: 8px 16px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  th.r, td.r { text-align: right; }
+  tr.tier td { padding: 7px 16px 1px; border-bottom: 0; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--dim); }
+  tr.tier td span { text-transform: none; letter-spacing: 0; margin-left: 8px; }
+  tbody tr.coin:hover td { background: rgba(255,255,255,.015); }
+  .coinc { display: flex; gap: 10px; align-items: center; }
+  .mark { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font: 700 10px Inter, sans-serif; color: #04110f; flex: none; }
+  .coinc b { display: block; font-size: 14px; } .coinc small { color: var(--dim); font-size: 12px; white-space: nowrap; }
+  .val b { font-size: 15px; } .val small { display: block; font-size: 12px; white-space: nowrap; }
+  /* Invested: what went in, solid; what waits in limits, striped; the total beside it */
+  .inv { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; min-width: 170px; }
+  .inv .track { height: 8px; border-radius: 999px; background: var(--panel-2); display: flex; overflow: hidden; }
+  .inv .in { background: #4b6470; } .inv .lim { background: repeating-linear-gradient(-45deg, var(--wait) 0 3px, rgba(232,176,75,.4) 3px 6px); }
+  .inv b { font-size: 14px; text-align: right; }
+  .inv small { grid-column: 1 / -1; font-size: 12px; color: var(--dim); }
+  .inv small .wait { font-weight: 600; }
+  /* Price: avg (ring), now (dot), limit (diamond) on one line */
+  .px { min-width: 190px; }
+  .px .line { position: relative; height: 18px; }
+  .px .line::before { content: ""; position: absolute; left: 0; right: 0; top: 8px; height: 2px; background: var(--line-2); border-radius: 2px; }
+  .px .gap { position: absolute; top: 8px; height: 2px; }
+  .px .m { position: absolute; top: 3px; transform: translateX(-50%); }
+  .px .avg { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--muted); background: var(--panel); }
+  .px .now { width: 12px; height: 12px; border-radius: 50%; }
+  .px .lim { width: 10px; height: 10px; top: 4px; background: var(--wait); transform: translateX(-50%) rotate(45deg); }
+  .px small { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--dim); }
+  .px small b { color: var(--text); font-weight: 600; }
+  /* Allocation against target */
+  .al { min-width: 150px; }
+  .al .bar { position: relative; height: 6px; border-radius: 999px; background: var(--panel-2); margin: 5px 0 4px; }
+  .al .bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px; background: var(--muted); }
+  .al .bar i.off { background: var(--wait); }
+  .al .bar em { position: absolute; top: -3px; width: 2px; height: 12px; background: var(--text); border-radius: 2px; }
+  .al .top { display: flex; justify-content: space-between; font-size: 13px; }
+  .al small { font-size: 12px; color: var(--dim); }
+  .wk b { font-size: 14px; } .wk small { display: block; font-size: 12px; color: var(--dim); }
+  .tag { display: inline-block; padding: 1px 7px; border-radius: 6px; font-size: 11px; font-weight: 600; }
+  .tag.w { background: var(--wait-soft); color: var(--wait); }
+  .tag.d { background: var(--up-soft); color: var(--up); }
+  .tag.t { background: var(--panel-2); color: var(--muted); }
+  tfoot td { border-bottom: 0; font-weight: 600; padding-top: 9px; padding-bottom: 9px; }
+  tfoot small { display: block; font-weight: 400; color: var(--dim); font-size: 12px; }
+  .note { position: fixed; right: 18px; bottom: 18px; max-width: 340px; background: #10181d; border: 1px dashed var(--line-2); border-radius: 14px; padding: 12px 14px; font-size: 12px; color: var(--muted); }
+  .note b { color: var(--text); }
+</style>
+</head>
+<body>
+<div class="frame">
+  <nav class="rail">
+    <div class="brand">trading-desk</div>
+    <a class="on">Trade</a><a>Bots</a><a>Settings</a>
+    <div class="grow"></div>
+    <div class="conn">Binance <i></i></div>
+    <div class="conn">Ledger <i></i></div>
+  </nav>
+
+  <main class="main">
+    <div class="top">
+      <div class="tabs"><button class="pill on">DCA book</button><button class="pill">Trades</button><button class="pill">Market scan</button></div>
+      <div class="total"><b>A$152,399</b><small>≈ ₿2.0494 · A$ ▾</small></div>
+    </div>
+
+    <!-- Figures are made up (known-mistakes 7). -->
+<!-- 1. One sentence, four figures -->
+    <section class="panel hero">
+      <h1>Your DCA book is worth <b>A$3,825</b>, <em>A$29 under</em> what went in. December is 60% funded, with A$2,740 to go by Thursday.</h1>
+      <div class="figs">
+        <div><span>Value</span><b>A$3,825</b><small>10 coins</small></div>
+        <div><span>Put in</span><b>A$3,850</b><small>fees A$2.90</small></div>
+        <div><span>P&amp;L</span><b class="down">−A$29</b><small class="down">−0.7% · +A$5 realised</small></div>
+        <div><span>Free to buy</span><b>A$2,678</b><small>A$119 in 3 limits</small></div>
+      </div>
+    </section>
+
+    <!-- 2. This week, and the mix against the plan -->
+    <div class="row2">
+      <section class="panel week">
+        <div class="head"><h2>This week <span class="muted" style="font-weight:400">· W53</span></h2><small>closes Mon 4 Jan, 7pm</small></div>
+        <div class="meter" aria-label="This week's plan: bought, waiting, to place">
+          <i class="bought" style="width:0%"></i><i class="waiting" style="width:7.6%"></i>
+        </div>
+        <div class="legend">
+          <span><i style="background:var(--accent)"></i>Bought <b>A$0</b></span>
+          <span><i style="background:var(--wait)"></i>Waiting in limits <b>A$119</b></span>
+          <span><i style="background:var(--panel-2);border:1px solid var(--line-2)"></i>To place <b>A$1,440</b></span>
+          <span>of <b>A$1,559</b> (1,014 USDC)</span>
+        </div>
+        <div class="month"><span>December</span><span class="bar"><i></i></span><span>A$4,110 of A$6,850 deposited</span></div>
+        <div class="weekfoot">
+          <p>The plan splits A$1,440 over 10 coins at about 60% odds each.</p>
+          <div style="display:flex;gap:8px"><button class="btn">Edit plan</button><button class="btn primary">Plan this week</button></div>
+        </div>
+      </section>
+
+      <section class="panel mix">
+        <div class="head"><h2>Mix</h2><small>now against the plan's split</small></div>
+        <div class="mixrow"><span>Now</span><div class="stack" id="now"></div></div>
+        <div class="mixrow"><span>Target</span><div class="stack target" id="tgt"></div></div>
+        <p class="drift"><b>BTC 19 points under</b> and HYPE 6 over: outside the ±5 band. The plan doesn't tilt weekly; the quarterly check (31 Mar) rebalances.</p>
+      </section>
+    </div>
+
+    <!-- 3. Positions, by tier -->
+    <section class="panel pos">
+      <div class="head"><h2>Positions</h2><small>sorted by value · grouped by tier (Profile 5.3)</small></div>
+      <table>
+        <thead><tr>
+          <th>Position</th><th class="r">Value · P&amp;L</th><th>Invested</th><th>Price · avg · limit</th><th>Allocation</th><th class="r">This week</th>
+        </tr></thead>
+        <tbody id="rows"></tbody>
+        <tfoot><tr>
+          <td>Total</td>
+          <td class="r">A$3,825<small class="down">−A$29 (−0.7%)</small></td>
+          <td>A$3,969<small>A$3,850 in · <span class="wait">A$119 waiting</span></small></td>
+          <td class="dim" style="font-weight:400">3 limits · closest 2.4% away</td>
+          <td>100%</td>
+          <td class="r">A$1,559<small>A$119 waiting · A$1,440 to place</small></td>
+        </tr></tfoot>
+      </table>
+    </section>
+  </main>
+</div>
+
+<div class="note"><b>Mockup.</b> Real figures from 28 Dec, except This week's W53 amounts, which are illustrative. Click nothing: it's a picture.</div>
+
+<script>
+// coin, colour, tier, value, pnl, pct, invested, limit (A$), now, avg, limit price, alloc %, target %, weekly A$, week state
+const C = [
+  ["BTC","#F7931A","Core",1173,-79,-6.4,1252,0,74312,81706,null,31,50,780,"to place"],
+  ["ETH","#8A92B2","Core",563,15,2.8,548,0,2380,2383,null,15,15,232,"to place"],
+  ["SOL","#9945FF","Core",536,-25,-4.5,560,0,90.61,97.63,null,14,10,158,"to place"],
+  ["HYPE","#50D2C1","Conviction",555,70,14.4,485,0,105,94.14,null,15,9,137,"to place"],
+  ["ZEC","#F4B728","Conviction",430,3,0.6,427,0,1195,1236,null,11,7,105,"to place"],
+  ["TAO","#E9EFF1","Conviction",169,22,14.5,148,0,273,245.1,null,4,3,42,"to place"],
+  ["SUI","#4DA2FF","Satellite",100,-5,-5.1,105,45,0.851,0.9229,0.801,3,3,42,"waiting"],
+  ["NEAR","#00EC97","Satellite",97,-32,-24.5,129,49,3.26,4.45,3.11,3,1,21,"waiting"],
+  ["PENGU","#A7C7E7","Speculative",107,-19,-15.4,126,25,0.00485,0.005902,0.00473,3,1,21,"waiting"],
+  ["PUMP","#6EE7B7","Speculative",95,25,35.2,70,0,0.00469,0.003574,null,2,1,21,"to place"],
+];
+const TIERS = {Core:"BTC, ETH, SOL", Conviction:"HYPE, ZEC, TAO", Satellite:"real networks, not yet proven", Speculative:"memecoins, minimum size"};
+const a$ = n => (n < 0 ? "−" : "") + "A$" + Math.abs(n).toLocaleString("en-AU");
+const sgn = n => (n > 0 ? "+" : n < 0 ? "−" : "") + "A$" + Math.abs(n).toLocaleString("en-AU");
+const px = n => "A$" + (n >= 1000 ? n.toLocaleString("en-AU",{maximumFractionDigits:0}) : n >= 1 ? n.toFixed(2) : n.toPrecision(3));
+const maxInv = Math.max(...C.map(c => c[6] + c[7]));
+
+const rows = []; let tier = "";
+for (const [coin,col,t,val,pnl,pct,inv,lim,now,avg,lp,al,tg,wk,st] of C) {
+  if (t !== tier) { tier = t; rows.push(`<tr class="tier"><td colspan="6">${t}<span>${TIERS[t]}</span></td></tr>`); }
+  const tone = pnl > 0 ? "up" : pnl < 0 ? "down" : "muted";
+  // Invested
+  const total = inv + lim;
+  const invCell = `<div class="inv"><div class="track" style="width:${Math.max(18,(total/maxInv)*100)}%"><i class="in" style="flex:${inv}"></i>${lim?`<i class="lim" style="flex:${lim}"></i>`:""}</div><b>${a$(total)}</b>
+    <small>${lim ? `${a$(inv)} in · <span class="wait">${a$(lim)} waiting</span>` : `${a$(inv)} in · nothing waiting`}</small></div>`;
+  // Price line: avg, now, limit on one scale
+  const pts = [now, avg, lp].filter(x => x !== null);
+  const lo = Math.min(...pts) * 0.985, hi = Math.max(...pts) * 1.015;
+  const at = x => ((x - lo) / (hi - lo)) * 100;
+  const up = now >= avg;
+  const gl = Math.min(at(now), at(avg)), gw = Math.abs(at(now) - at(avg));
+  const pxCell = `<div class="px"><div class="line">
+      <span class="gap" style="left:${gl}%;width:${gw}%;background:${up?"var(--up)":"var(--down)"};opacity:.55"></span>
+      ${lp?`<span class="m lim" style="left:${at(lp)}%" title="limit"></span>`:""}
+      <span class="m avg" style="left:${at(avg)}%" title="avg buy"></span>
+      <span class="m now" style="left:${at(now)}%;background:${up?"var(--up)":"var(--down)"}" title="now"></span>
+    </div><small><span>now <b>${px(now)}</b></span><span>avg ${px(avg)}</span>${lp?`<span class="wait">limit ${px(lp)}</span>`:""}</small></div>`;
+  // Allocation
+  const gap = al - tg, off = Math.abs(gap) > 5;
+  const alCell = `<div class="al"><div class="top"><b class="${off?"wait":""}">${al}%</b><span class="dim">target ${tg}%${gap?` · <span class="${off?"wait":""}">${gap>0?"+":"−"}${Math.abs(gap)}</span>`:""}</span></div>
+    <div class="bar"><i class="${off?"off":""}" style="width:${Math.min(100,al*2)}%"></i><em style="left:${Math.min(100,tg*2)}%"></em></div></div>`;
+  const wkCell = `<b>${a$(wk)}</b><small>${st === "waiting" ? `<span class="tag w">${a$(lim)} waiting</span>` : `<span class="tag t">to place</span>`}</small>`;
+  rows.push(`<tr class="coin">
+    <td><div class="coinc"><span class="mark" style="background:${col}">${coin.slice(0,2)}</span><div><b>${coin}</b><small>${pct>0?"":""}${{BTC:"0.01152",ETH:"0.1728",SOL:"4.319",HYPE:"3.871",ZEC:"0.263",TAO:"0.4522",SUI:"85.6",NEAR:"21.8",PENGU:"16,107",PUMP:"14,638"}[coin]} ${coin}</small></div></div></td>
+    <td class="r val"><b>${a$(val)}</b><small class="${tone}">${sgn(pnl)} (${pct>0?"+":pct<0?"−":""}${Math.abs(pct)}%)</small></td>
+    <td>${invCell}</td><td>${pxCell}</td><td>${alCell}</td><td class="r wk">${wkCell}</td></tr>`);
+}
+document.getElementById("rows").innerHTML = rows.join("");
+const stack = (id, key) => { document.getElementById(id).innerHTML = C.map(c => `<span style="flex:${c[key]};background:${c[1]}" title="${c[0]} ${c[key]}%">${c[key] >= 7 ? c[0] : ""}</span>`).join(""); };
+stack("now", 11); stack("tgt", 12);
+</script>
+</body>
+</html>
