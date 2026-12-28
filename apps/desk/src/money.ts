@@ -61,19 +61,28 @@ export function money(asked: Currency, rates: Partial<Record<string, string>> | 
       const shown = currency === "BTC" ? n : Math.round(n);
       return `${sign(shown, signed)}${SYMBOL[currency]}${body}`;
     },
-    // Rounded like the Profile's figures (A$98K, A$1.2M, A$4.7K); bitcoin as `whole`.
+    // Rounded like the Profile's figures (A$98K, A$1.2M, A$4.7K), rupees in lakh and crore;
+    // bitcoin as `whole`.
     short: (usd, signed = false) => {
       const n = convert(usd);
       if (n === null) return "–";
       if (currency === "BTC") return `${sign(n, signed)}${SYMBOL[currency]}${btc(n)}`;
       const a = Math.abs(n);
       const trim = (x: number, places: number) => String(Number(x.toFixed(places)));
+      // Rupees in lakh and crore (owner, 28 Dec 2026): ₹12.5 lakh, ₹1.25 crore.
+      const indian =
+        currency === "INR" && a >= 99_950
+          ? a >= 9_995_000
+            ? `${trim(a / 10_000_000, 2)} crore`
+            : `${trim(a / 100_000, a >= 999_500 ? 0 : 1)} lakh`
+          : null;
       const body =
-        a >= 999_500
+        indian ??
+        (a >= 999_500
           ? `${trim(a / 1_000_000, 2)}M`
           : a >= 1_000
             ? `${trim(a / 1_000, a >= 9_950 ? 0 : 1)}K`
-            : String(Math.round(a));
+            : String(Math.round(a)));
       const shown = a >= 1_000 ? n : Math.round(n);
       return `${sign(shown, signed)}${SYMBOL[currency]}${body}`;
     },

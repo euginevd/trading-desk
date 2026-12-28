@@ -4,7 +4,8 @@
 // entry that fills within the hour and limits under it at support; "re-plan" cancels the
 // position's waiting limits and plans their money again with what's added.
 // One order to start (owner, 28 Dec 2026): the planned limit nearest 60% odds takes the whole
-// amount, and Add order brings in the plan's next limit, splitting the amount evenly. The amount
+// amount, rounding the position off to the next 50, and Add order brings in the plan's next limit
+// for 50 more. The amount
 // is typed in the header's currency, sent in the quote at the desk's rate.
 import { useEffect, useRef, useState } from "react";
 import { dollars, limit, roundPrice } from "./dcaFormat";
@@ -24,20 +25,21 @@ export type Ask = (body: {
 type Row = { price: string; spend: string; why: string; on: boolean };
 const MIN = 10;
 const AIM = 60; // the fill odds the first order aims for (dca-agent: 50-70%)
-
 // An amount split evenly over n orders, in cents, the last taking what rounding leaves.
 function split(total: number, n: number): string[] {
   const cents = Math.round(total * 100);
-  const each = Math.floor(cents / n);
+  const each = Math.floor(cents / Math.max(n, 1));
   return Array.from({ length: n }, (_, i) =>
     ((i === n - 1 ? cents - each * (n - 1) : each) / 100).toFixed(2),
   );
 }
+const STEP = 50; // Add funds rounds the position off to the next 50, and Add order adds 50
 
 export default function CoinFunds({
   coin,
   quote = "USDC",
   cash,
+  invested,
   waiting,
   preview,
   place,
@@ -49,6 +51,7 @@ export default function CoinFunds({
   coin: string;
   quote?: string;
   cash?: Money; // the header's currency: the amount is typed in it
+  invested?: number; // US$ in the position plus its waiting limits: the amount rounds it off
   waiting: { count: number; usd: number }; // the position's limits still waiting
   preview: (body: LadderRequest) => Promise<LadderPreview>;
   place: (body: LadderRequest & { anyway: boolean; override: boolean }) => Promise<unknown>;
@@ -60,7 +63,16 @@ export default function CoinFunds({
   // A dollar-like header currency is typed and converted; US$ and bitcoin stay in the quote.
   const local = cash && cash.currency !== "USD" && cash.currency !== "BTC" ? cash : null;
   const unit = local ? local.currency : quote;
-  const [amount, setAmount] = useState(local ? "30" : "20");
+  // The amount that takes the position to the next round 50 in the typed currency (owner, 28 Dec
+  // 2026): SOL at A$410 gets A$40, to A$450; under the smallest order, the 50 after that.
+  const rate = local ? local.rate : 1;
+  const roundOff = () => {
+    const now = (invested ?? 0) * rate;
+    let gap = Math.ceil((now + 0.005) / STEP) * STEP - now;
+    if (gap / rate < MIN) gap += STEP;
+    return String(Math.round(gap));
+  };
+  const [amount, setAmount] = useState(invested !== undefined ? roundOff : local ? "30" : "20");
   const inQuote = local ? Number(amount) / local.rate : Number(amount);
   const quoteAmount = Number.isFinite(inQuote) ? inQuote.toFixed(2) : "0";
   const [spare, setSpare] = useState<Row[]>([]); // the plan's other limits, for Add order
@@ -91,6 +103,7 @@ export default function CoinFunds({
       );
     }, 400);
   };
+  const count = rows.filter((r) => r.on).length;
   const fetchPlan = () => {
     const mine = ++ask.current;
     // Planned as if for at least 100: a small amount gets only the entry, and the limit nearest
@@ -105,18 +118,24 @@ export default function CoinFunds({
           setRows([]);
           return;
         }
-        // One order: the planned limit nearest the aim takes it all; the rest wait for Add order.
-        const gap = (i: number) => Math.abs((p.rungs[i]?.odds ?? 0) - AIM);
-        const best = p.rungs.reduce((k, _r, i) => (gap(i) < gap(k) ? i : k), 0);
-        const pick = p.rungs[best];
-        if (!pick) return;
-        setSeen({ ...p, rungs: [pick] });
+        // As many orders as are open now, one at first (owner, 28 Dec 2026): the planned limits
+        // nearest the aim, highest first, the amount split evenly; the rest wait for Add order.
+        const want = Math.min(Math.max(count, 1), p.rungs.length);
+        const ranked = p.rungs
+          .map((r, i) => ({ r, i }))
+          .sort((a, b) => Math.abs(a.r.odds - AIM) - Math.abs(b.r.odds - AIM));
+        const picked = new Set(ranked.slice(0, want).map((x) => x.i));
+        const chosen = p.rungs.filter((_, i) => picked.has(i));
+        const parts = split(Number(quoteAmount) || 0, chosen.length);
+        setSeen({ ...p, rungs: chosen });
         setSpare(
           p.rungs
-            .filter((_, i) => i !== best)
+            .filter((_, i) => !picked.has(i))
             .map((r) => ({ price: r.price, spend: "0", why: r.why, on: true })),
         );
-        reread([{ price: pick.price, spend: quoteAmount, why: pick.why, on: true }]);
+        reread(
+          chosen.map((r, k) => ({ price: r.price, spend: parts[k] ?? "0", why: r.why, on: true })),
+        );
       },
       (e: unknown) => {
         if (mine !== ask.current) return;
@@ -136,15 +155,14 @@ export default function CoinFunds({
   const live = rows.filter((r) => r.on);
   const edit = (i: number, change: Partial<Row>) =>
     reread(rows.map((r, k) => (k === i ? { ...r, ...change } : r)));
-  // Another order from the plan: the one closest under the last, the amount split evenly.
+  // Another order from the plan, the one closest under the last, for 50 more in the typed
+  // currency (owner, 28 Dec 2026): the position then rounds off to the next 50 again.
   const addOrder = () => {
     const [next, ...rest] = spare;
     if (!next) return;
-    const all = [...rows, next];
-    const sum = rows.reduce((s, r) => s + (Number(r.spend) || 0), 0) || Number(quoteAmount);
-    const parts = split(sum, all.length);
     setSpare(rest);
-    reread(all.map((r, i) => ({ ...r, spend: parts[i] ?? "0" })));
+    setAmount(String((Number(amount) || 0) + STEP));
+    reread([...rows, { ...next, spend: (STEP / rate).toFixed(2) }]);
   };
   const name = (i: number) => `Order ${i + 1}`;
 
@@ -212,7 +230,7 @@ export default function CoinFunds({
         </button>
         <p className="muted dcf-hint">
           {rows.length > 1
-            ? "The amount is split evenly; edit any order's price or amount."
+            ? `Each order rounds the position off to the next ${STEP}; edit any price or amount.`
             : `One limit at about ${AIM}% odds of filling within a week. Add order to spread it.`}
         </p>
       </form>
@@ -330,7 +348,8 @@ export default function CoinFunds({
           </div>
           {spare.length > 0 && (
             <button type="button" className="btn btn-small dcf-add" onClick={addOrder}>
-              + Add order
+              + Add order (
+              {local ? local.full(String(STEP / rate)).replace(/\.00$/, "") : `${STEP} ${quote}`})
             </button>
           )}
           <p className="dcb-note">

@@ -1188,6 +1188,8 @@ export interface DcaPlan {
   orders: { coin: string; spend: string; odds: number }[];
   /** The monthly minimum in A$ the Plan line measures against. */
   goalAud?: string;
+  /** Each coin's tier, from the owner's Profile: the Positions table groups by it. */
+  tiers?: Record<string, "Core" | "Conviction" | "Satellite" | "Speculative">;
 }
 /** This calendar month (Sydney) against the monthly goal; amounts in A$ but weekNeeds. */
 export interface DcaMonth {

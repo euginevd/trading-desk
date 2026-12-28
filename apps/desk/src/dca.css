@@ -3398,3 +3398,500 @@ dialog.dcw-close .dlg-btns .btn {
   display: block;
   white-space: nowrap;
 }
+
+/* The DCA book's redesign (owner, 28 Dec 2026, docs/mockups/dca-book.html). */
+.dcx-panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+}
+.dcx-hero {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 24px;
+  align-items: end;
+  padding: 16px 22px;
+}
+.dcx-sentence {
+  margin: 0;
+  max-width: 760px;
+  font: 400 26px/1.25 var(--serif, Newsreader, Georgia, serif);
+}
+.dcx-sentence em {
+  font-style: normal;
+}
+.dcx-figs {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  margin: 0;
+}
+.dcx-figs div {
+  padding: 0 22px;
+  border-left: 1px solid var(--line);
+}
+.dcx-figs div:first-child {
+  border-left: 0;
+}
+.dcx-figs dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+.dcx-figs dd {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.dcx-figs small {
+  display: block;
+  color: var(--dim);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.dcx-row2 {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 10px;
+}
+.dcx-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.dcx-head h2 {
+  margin: 0;
+  font-size: 16px;
+}
+.dcx-head h2 .muted {
+  font-weight: 400;
+}
+.dcx-head small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.dcx-week,
+.dcx-mix {
+  display: grid;
+  gap: 10px;
+  padding: 14px 20px;
+}
+.dcx-meter {
+  display: flex;
+  height: 12px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--panel-2);
+}
+.dcx-meter i {
+  display: block;
+  height: 100%;
+}
+.dcx-meter .is-bought,
+.dcx-legend i.is-bought {
+  background: var(--accent);
+}
+.dcx-meter .is-waiting,
+.dcx-legend i.is-waiting {
+  background: repeating-linear-gradient(-45deg, var(--wait) 0 4px, rgb(232 176 75 / 45%) 4px 8px);
+}
+.dcx-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.dcx-legend b {
+  color: var(--text);
+  font-weight: 600;
+}
+.dcx-legend i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 6px;
+  border: 1px solid var(--line-2);
+  border-radius: 3px;
+  vertical-align: -1px;
+  background: var(--panel-2);
+}
+.dcx-month {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.dcx-month-bar {
+  flex: 1;
+  height: 4px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--panel-2);
+}
+.dcx-month-bar i {
+  display: block;
+  height: 100%;
+  background: var(--muted);
+}
+.dcx-weekfoot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.dcx-weekfoot p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.dcx-actions {
+  display: flex;
+  gap: 8px;
+  white-space: nowrap;
+}
+.dcx-stack {
+  display: flex;
+  gap: 2px;
+  height: 22px;
+  overflow: hidden;
+  border-radius: 8px;
+}
+.dcx-stack span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  color: var(--accent-ink);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.dcx-stack.is-target span {
+  opacity: 0.38;
+}
+.dcx-mixrow {
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.dcx-drift {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.dcx-drift b {
+  color: var(--wait);
+  font-weight: 600;
+}
+.dcb-postable .dcx-tier td {
+  padding: 8px 16px 2px;
+  border-bottom: 0;
+  color: var(--dim);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.dcb-postable .dcx-tier td span {
+  margin-left: 8px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.dcx-val b {
+  font-size: 15px;
+}
+.dcx-val small,
+.dcx-wk small {
+  display: block;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.dcx-inv {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 4px 12px;
+  min-width: 170px;
+}
+.dcx-inv-track {
+  display: flex;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--panel-2);
+}
+.dcx-inv-track .is-in {
+  background: #4b6470;
+}
+.dcx-inv-track .is-lim {
+  background: repeating-linear-gradient(-45deg, var(--wait) 0 3px, rgb(232 176 75 / 40%) 3px 6px);
+}
+.dcx-inv b {
+  font-size: 14px;
+  text-align: right;
+}
+.dcx-inv small {
+  grid-column: 1 / -1;
+  color: var(--dim);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.dcx-inv small .wait {
+  font-weight: 600;
+}
+.dcx-px {
+  min-width: 190px;
+}
+.dcx-px-line {
+  position: relative;
+  display: block;
+  height: 18px;
+}
+.dcx-px-line::before {
+  content: "";
+  position: absolute;
+  top: 8px;
+  right: 0;
+  left: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--line-2);
+}
+.dcx-px-gap {
+  position: absolute;
+  top: 8px;
+  height: 2px;
+  opacity: 0.55;
+}
+.dcx-px-gap.is-up,
+.dcx-px-now.is-up {
+  background: var(--up);
+}
+.dcx-px-gap.is-down,
+.dcx-px-now.is-down {
+  background: var(--down);
+}
+.dcx-px-avg,
+.dcx-px-now,
+.dcx-px-lim {
+  position: absolute;
+  top: 3px;
+  transform: translateX(-50%);
+}
+.dcx-px-avg {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--muted);
+  border-radius: 50%;
+  background: var(--panel);
+}
+.dcx-px-now {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+.dcx-px-lim {
+  top: 4px;
+  width: 10px;
+  height: 10px;
+  background: var(--wait);
+  transform: translateX(-50%) rotate(45deg);
+}
+.dcx-px small {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--dim);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.dcx-px small b {
+  color: var(--text);
+  font-weight: 600;
+}
+.dcx-al {
+  min-width: 150px;
+}
+.dcx-al-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.dcx-al-top small {
+  color: var(--dim);
+  font-size: 12px;
+}
+.dcx-al-bar {
+  position: relative;
+  display: block;
+  height: 6px;
+  margin: 5px 0 4px;
+  border-radius: 999px;
+  background: var(--panel-2);
+}
+.dcx-al-bar i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  border-radius: 999px;
+  background: var(--muted);
+}
+.dcx-al-bar i.is-off {
+  background: var(--wait);
+}
+.dcx-al-bar em {
+  position: absolute;
+  top: -3px;
+  width: 2px;
+  height: 12px;
+  border-radius: 2px;
+  background: var(--text);
+}
+.dcx-wk b {
+  font-size: 14px;
+}
+.dcx-tag {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: var(--panel-2);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+.dcx-tag.is-wait {
+  background: var(--wait-soft);
+  color: var(--wait);
+}
+@media (width < 1200px) {
+  .dcx-hero,
+  .dcx-row2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Slim rows (owner, 28 Dec 2026: "sleek and slender, progressive display"): a closed row is one
+   line; its detail lines (.dcx-more, the quantity) show only when the row is open. */
+.dcb-postable tbody tr.dcb-row-open:not(.is-open) .dcx-more,
+.dcb-postable tbody tr.dcb-row-open:not(.is-open) .dcb-id {
+  display: none;
+}
+.dcb-postable tbody tr.dcb-row-open > td {
+  padding-top: 9px;
+  padding-bottom: 9px;
+}
+.dcb-postable tfoot .dcx-more {
+  display: none;
+}
+.dcx-line {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+  white-space: nowrap;
+}
+.dcx-pnl {
+  min-width: 52px;
+  font-size: 13px;
+  text-align: right;
+}
+.dcx-val .dcx-more {
+  display: block;
+}
+.dcx-px {
+  display: grid;
+  grid-template-columns: 1fr 56px;
+  align-items: center;
+  gap: 2px 12px;
+}
+.dcx-px-pct {
+  font-size: 13px;
+  font-weight: 600;
+  text-align: right;
+}
+.dcx-px .dcx-more {
+  grid-column: 1 / -1;
+  justify-content: flex-start;
+  gap: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dcx-al {
+  display: grid;
+  grid-template-columns: 36px 1fr;
+  align-items: center;
+  gap: 2px 10px;
+}
+.dcx-al b {
+  font-size: 13px;
+}
+.dcx-al .dcx-al-bar {
+  margin: 0;
+  overflow: visible;
+}
+.dcx-al .dcx-more {
+  grid-column: 1 / -1;
+  color: var(--dim);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.dcx-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--wait);
+  vertical-align: 2px;
+}
+.dcb-postable .dcx-tier td {
+  padding-top: 12px;
+  padding-bottom: 4px;
+}
+.dcx-sentence {
+  max-width: 900px;
+  font-size: 22px;
+}
+.dcb-postable td:has(> .dcx-px),
+.dcb-postable .dcx-px-total {
+  padding-left: 28px;
+}
+.dcb-postable .dcx-px-total {
+  font-size: 12px;
+  white-space: nowrap;
+}
+/* The redesign's six columns share the width; the inner bars shrink, the figures don't. */
+.dcb-postable .c-pos {
+  width: 13%;
+}
+.dcb-postable .c-val {
+  width: 15%;
+}
+.dcb-postable .c-in {
+  width: 17%;
+}
+.dcb-postable .c-px {
+  width: 25%;
+}
+.dcb-postable .c-alloc {
+  width: 18%;
+}
+.dcb-postable .c-wk {
+  width: 12%;
+}
+.dcx-inv,
+.dcx-px,
+.dcx-al {
+  min-width: 0;
+}
+.dcx-inv {
+  grid-template-columns: minmax(24px, 1fr) auto;
+}
+.dcx-px {
+  grid-template-columns: minmax(60px, 1fr) 52px;
+}

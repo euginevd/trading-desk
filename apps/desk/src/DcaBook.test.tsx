@@ -265,7 +265,7 @@ const sent = (fetch: ReturnType<typeof serve>, path: string) =>
 async function ordersOf(coin: string): Promise<HTMLElement> {
   const positions = await screen.findByRole("table", { name: "Positions" });
   fireEvent.click(within(positions).getByRole("button", { name: (name) => name.startsWith(coin) }));
-  fireEvent.click(screen.getByRole("button", { name: /^Orders/ }));
+  fireEvent.click(screen.getByRole("button", { name: /^Open orders/ }));
   return screen.getByRole("dialog");
 }
 
@@ -383,36 +383,41 @@ describe("DCA book page", () => {
         <DcaBookPage />
       </DisplayCurrency.Provider>,
     );
-    const value = (await screen.findByText("DCA value")).parentElement as HTMLElement;
+    // The redesign (28 Dec 2026): a sentence, then Value, Put in, P&L and Free to buy.
+    const value = (await screen.findByText("Value", { selector: "dt" }))
+      .parentElement as HTMLElement;
     expect(value.textContent).toContain("A$40"); // 20.16 US$ at 2 A$ a dollar
-    expect(value.textContent).toContain("of A$40 put in");
-    // The month against the goal: A$ deposited against the goal, a bar, and what's left.
-    const plan = screen.getByRole("region", { name: "Plan" });
-    expect(plan.textContent).toContain("December · A$1,200 of A$5,000 deposited");
-    expect(plan.textContent).toContain("24%");
-    expect(plan.textContent).toContain("A$3,800 to go in 15 days, about A$1,270 a week");
+    const putIn = screen.getByText("Put in", { selector: "dt" }).parentElement as HTMLElement;
+    expect(putIn.textContent).toContain("A$40");
+    expect(putIn.textContent).toContain("fees A$0.04");
+    // The month against the goal: in the sentence, and under This week.
+    const hero = screen.getByRole("region", { name: "The book" });
+    expect(hero.textContent).toContain("December is 24% funded");
+    expect(hero.textContent).toContain("to go in 15 days");
+    const week = screen.getByRole("region", { name: "This week" });
+    expect(week.textContent).toContain("A$1,200 of A$5,000 deposited");
     const pnl = screen.getByText("P&L", { selector: "dt" }).parentElement as HTMLElement;
     expect(pnl.textContent).toContain("+A$1");
     expect(pnl.textContent).toContain("+1.6%");
-    expect(pnl.textContent).toContain("fees A$0.04");
-    const funds = screen.getByText("Available funds").parentElement as HTMLElement;
+    const funds = screen.getByText("Free to buy").parentElement as HTMLElement;
     expect(funds.textContent).toContain("A$250"); // 125 US$ free
-    expect(funds.textContent).toContain("A$60 in limit orders");
-    // The positions table: invested, value, P&L, the average against now, and limits waiting.
+    expect(funds.textContent).toContain("A$60 in");
+    // The positions table: value and P&L, invested, price against the average, allocation.
     const positions = screen.getByRole("table", { name: "Positions" });
     const eth = within(positions)
       .getByRole("button", { name: /^ETH/ })
       .closest("tr") as HTMLElement;
     expect(eth.textContent).toContain("+1.6%");
-    expect(eth.textContent).toContain("A$3,600avg A$3,545");
-    expect(eth.textContent).toContain("none waiting"); // BTC has a limit, so words, not a dash
+    expect(eth.textContent).toContain("now A$3,600");
+    expect(eth.textContent).toContain("avg A$3,545");
+    expect(eth.textContent).toContain("nothing waiting");
     expect(eth.textContent).not.toContain("DCA ·");
     expect(eth.textContent).toMatch(/100%target \d+%/); // its share of the book, and the plan's
     const heads = within(positions)
       .getAllByRole("columnheader")
       .map((h) => h.textContent);
     expect(heads.join("|")).toMatch(
-      /^Position.*\|Allocation\|Value.*\|P&L.*\|Invested.*\|Price · avg buy\|Weekly buy\|Limit orders$/,
+      /^Position.*\|Value · P&L.*\|Invested.*\|Price · avg · limit\|Allocation.*\|This week$/,
     );
     const total = within(positions)
       .getByRole("rowheader", { name: "Total" })
@@ -422,8 +427,8 @@ describe("DCA book page", () => {
     const btc = within(positions)
       .getByRole("button", { name: /^BTC/ })
       .closest("tr") as HTMLElement;
-    expect(btc.textContent).toMatch(/1 · A\$\d+/);
-    expect(btc.textContent).toContain("at A$127,675 (0.3% below)");
+    expect(btc.textContent).toMatch(/A\$\d+ waiting/); // its limit, under Invested and This week
+    expect(btc.textContent).toContain("limit A$127,675");
   });
 
   it("shows the positions with their lifelong IDs and every order", async () => {
@@ -431,13 +436,12 @@ describe("DCA book page", () => {
     render(<DcaBookPage />);
     const positions = await screen.findByRole("table", { name: "Positions" });
     expect(within(positions).getByRole("button", { name: /^ETH/ })).toBeTruthy();
-    // A position opens in place, then its Orders panel holds every order of that coin.
+    // Open orders holds only that coin's open orders (owner, 28 Dec 2026): ETH's is filled.
     window.localStorage.clear();
-    await ordersOf("ETH");
-    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: /^Filled/ }));
+    await ordersOf("BTC");
     const orders = within(screen.getByRole("dialog")).getByRole("table", { name: "Orders" });
-    expect(within(orders).getByText(/DCA-ETH-26W47-1/)).toBeTruthy();
-    expect(within(orders).queryByText(/DCA-BTC-26W47-1/)).toBeNull(); // ETH's alone
+    expect(within(orders).getByText(/DCA-BTC-26W47-1/)).toBeTruthy();
+    expect(within(orders).queryByText(/DCA-ETH-26W47-1/)).toBeNull(); // BTC's alone
     window.localStorage.clear();
   });
 
@@ -470,7 +474,7 @@ describe("DCA book page", () => {
     const fetch = serve(book());
     render(<DcaBookPage />);
     expect(screen.queryByRole("button", { name: "Plan this week's orders" })).toBeNull();
-    fireEvent.click(await screen.findByRole("button", { name: "Buy this week" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Plan this week" }));
     expect(screen.getByRole("heading", { name: "This week's buy" })).toBeTruthy();
     expect(screen.getByRole("textbox", { name: "Amount in USDC" })).toHaveProperty("value", "70");
     fireEvent.click(screen.getByRole("button", { name: "Plan it" }));
@@ -767,21 +771,10 @@ describe("DCA book page", () => {
     await ordersOf("BTC");
     const panel = () => screen.getByRole("dialog");
     const table = () => within(panel()).getByRole("table", { name: "Orders" });
-    expect(within(table()).queryByText(/DCA-BTC-26W47-3/)).toBeNull();
-    fireEvent.click(within(panel()).getByRole("button", { name: /^Cancelled/ }));
-    expect(within(table()).getByText(/DCA-BTC-26W47-3/)).toBeTruthy();
-    fireEvent.click(within(panel()).getByRole("button", { name: /^Filled/ }));
-    // This week only, until the week filter widens.
+    // Open orders only (owner, 28 Dec 2026): neither the cancelled nor the filled one shows.
+    expect(within(table()).getByText(/DCA-BTC-26W47-1/)).toBeTruthy();
+    expect(within(panel()).queryByText(/DCA-BTC-26W47-3/)).toBeNull();
     expect(within(panel()).queryByText(/DCA-BTC-26W46-1/)).toBeNull();
-    fireEvent.change(within(panel()).getByLabelText("Week"), { target: { value: "all" } });
-    expect(within(table()).getByText(/DCA-BTC-26W46-1/)).toBeTruthy();
-    expect(JSON.parse(window.localStorage.getItem("desk.dca.orders") ?? "{}")).toMatchObject({
-      state: "filled",
-      week: "all",
-    });
-    // A filled order opens read-only: no Modify.
-    fireEvent.click(screen.getByRole("button", { name: "Actions for DCA-BTC-26W46-1" }));
-    expect(screen.queryByRole("menuitem", { name: "Modify" })).toBeNull();
     window.localStorage.clear();
   });
 

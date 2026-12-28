@@ -78,6 +78,7 @@ export default function DcaOrders({
   tools,
   below,
   coin,
+  openOnly = false,
 }: {
   book: DcaBook;
   onChanged: (said: string) => void;
@@ -86,10 +87,15 @@ export default function DcaOrders({
   below?: ReactNode;
   // One coin's orders, in its panel (owner, 21 Nov 2026: the page-wide list moved there).
   coin?: string;
+  // Open orders only, whatever their week (owner, 28 Dec 2026: the row's Open orders button).
+  openOnly?: boolean;
 }) {
   const quote = book.quote;
-  const orders = coin ? book.orders.filter((o) => o.coin === coin) : book.orders;
-  const [f, setF] = useState<Filters>(readFilters);
+  const mineAll = coin ? book.orders.filter((o) => o.coin === coin) : book.orders;
+  const orders = openOnly ? mineAll.filter(isOpen) : mineAll;
+  const [f, setF] = useState<Filters>(() =>
+    openOnly ? { ...readFilters(), state: "open", week: "all" } : readFilters(),
+  );
   const [folded, toggleExpanded] = useFold("dco");
   const expanded = coin ? true : folded;
   const [search, setSearch] = useState("");
