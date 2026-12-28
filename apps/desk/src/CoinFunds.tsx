@@ -126,7 +126,9 @@ export default function CoinFunds({
           .sort((a, b) => Math.abs(a.r.odds - AIM) - Math.abs(b.r.odds - AIM));
         const picked = new Set(ranked.slice(0, want).map((x) => x.i));
         const chosen = p.rungs.filter((_, i) => picked.has(i));
-        const parts = split(Number(quoteAmount) || 0, chosen.length);
+        // Re-planning, the cancelled limits' money joins what's added (review, PR 71).
+        const freed = replace ? Number(p.freed ?? 0) : 0;
+        const parts = split((Number(quoteAmount) || 0) + freed, chosen.length);
         setSeen({ ...p, rungs: chosen });
         setSpare(
           p.rungs

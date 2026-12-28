@@ -137,17 +137,18 @@
   <main class="main">
     <div class="top">
       <div class="tabs"><button class="pill on">DCA book</button><button class="pill">Trades</button><button class="pill">Market scan</button></div>
-      <div class="total"><b>A$111,240</b><small>≈ ₿1.4959 · A$ ▾</small></div>
+      <div class="total"><b>A$152,399</b><small>≈ ₿2.0494 · A$ ▾</small></div>
     </div>
 
-    <!-- 1. One sentence, four figures -->
+    <!-- Figures are made up (known-mistakes 7). -->
+<!-- 1. One sentence, four figures -->
     <section class="panel hero">
-      <h1>Your DCA book is worth <b>A$2,792</b>, <em>A$21 under</em> what went in. December is 60% funded, with A$2,000 to go by Thursday.</h1>
+      <h1>Your DCA book is worth <b>A$3,825</b>, <em>A$29 under</em> what went in. December is 60% funded, with A$2,740 to go by Thursday.</h1>
       <div class="figs">
-        <div><span>Value</span><b>A$2,792</b><small>10 coins</small></div>
-        <div><span>Put in</span><b>A$2,810</b><small>fees A$2.12</small></div>
-        <div><span>P&amp;L</span><b class="down">−A$21</b><small class="down">−0.7% · +A$4 realised</small></div>
-        <div><span>Free to buy</span><b>A$1,955</b><small>A$87 in 3 limits</small></div>
+        <div><span>Value</span><b>A$3,825</b><small>10 coins</small></div>
+        <div><span>Put in</span><b>A$3,850</b><small>fees A$2.90</small></div>
+        <div><span>P&amp;L</span><b class="down">−A$29</b><small class="down">−0.7% · +A$5 realised</small></div>
+        <div><span>Free to buy</span><b>A$2,678</b><small>A$119 in 3 limits</small></div>
       </div>
     </section>
 
@@ -160,13 +161,13 @@
         </div>
         <div class="legend">
           <span><i style="background:var(--accent)"></i>Bought <b>A$0</b></span>
-          <span><i style="background:var(--wait)"></i>Waiting in limits <b>A$87</b></span>
-          <span><i style="background:var(--panel-2);border:1px solid var(--line-2)"></i>To place <b>A$1,051</b></span>
-          <span>of <b>A$1,138</b> (740 USDC)</span>
+          <span><i style="background:var(--wait)"></i>Waiting in limits <b>A$119</b></span>
+          <span><i style="background:var(--panel-2);border:1px solid var(--line-2)"></i>To place <b>A$1,440</b></span>
+          <span>of <b>A$1,559</b> (1,014 USDC)</span>
         </div>
-        <div class="month"><span>December</span><span class="bar"><i></i></span><span>A$3,000 of A$5,000 deposited</span></div>
+        <div class="month"><span>December</span><span class="bar"><i></i></span><span>A$4,110 of A$6,850 deposited</span></div>
         <div class="weekfoot">
-          <p>The plan splits A$1,051 over 10 coins at about 60% odds each.</p>
+          <p>The plan splits A$1,440 over 10 coins at about 60% odds each.</p>
           <div style="display:flex;gap:8px"><button class="btn">Edit plan</button><button class="btn primary">Plan this week</button></div>
         </div>
       </section>
@@ -189,11 +190,11 @@
         <tbody id="rows"></tbody>
         <tfoot><tr>
           <td>Total</td>
-          <td class="r">A$2,792<small class="down">−A$21 (−0.7%)</small></td>
-          <td>A$2,897<small>A$2,810 in · <span class="wait">A$87 waiting</span></small></td>
+          <td class="r">A$3,825<small class="down">−A$29 (−0.7%)</small></td>
+          <td>A$3,969<small>A$3,850 in · <span class="wait">A$119 waiting</span></small></td>
           <td class="dim" style="font-weight:400">3 limits · closest 2.4% away</td>
           <td>100%</td>
-          <td class="r">A$1,138<small>A$87 waiting · A$1,051 to place</small></td>
+          <td class="r">A$1,559<small>A$119 waiting · A$1,440 to place</small></td>
         </tr></tfoot>
       </table>
     </section>
@@ -205,16 +206,16 @@
 <script>
 // coin, colour, tier, value, pnl, pct, invested, limit (A$), now, avg, limit price, alloc %, target %, weekly A$, week state
 const C = [
-  ["BTC","#F7931A","Core",856,-58,-6.4,914,0,74312,79326,null,31,50,569,"to place"],
-  ["ETH","#8A92B2","Core",411,11,2.8,400,0,2380,2314,null,15,15,169,"to place"],
-  ["SOL","#9945FF","Core",391,-18,-4.5,409,0,90.61,94.79,null,14,10,115,"to place"],
-  ["HYPE","#50D2C1","Conviction",405,51,14.4,354,0,105,91.40,null,15,9,100,"to place"],
-  ["ZEC","#F4B728","Conviction",314,2,0.6,312,0,1195,1200,null,11,7,77,"to place"],
-  ["TAO","#E9EFF1","Conviction",123,16,14.5,108,0,273,238,null,4,3,31,"to place"],
-  ["SUI","#4DA2FF","Satellite",73,-4,-5.1,77,33,0.851,0.896,0.801,3,3,31,"waiting"],
-  ["NEAR","#00EC97","Satellite",71,-23,-24.5,94,36,3.26,4.32,3.11,3,1,15,"waiting"],
-  ["PENGU","#A7C7E7","Speculative",78,-14,-15.4,92,18,0.00485,0.00573,0.00473,3,1,15,"waiting"],
-  ["PUMP","#6EE7B7","Speculative",69,18,35.2,51,0,0.00469,0.00347,null,2,1,15,"to place"],
+  ["BTC","#F7931A","Core",1173,-79,-6.4,1252,0,74312,81706,null,31,50,780,"to place"],
+  ["ETH","#8A92B2","Core",563,15,2.8,548,0,2380,2383,null,15,15,232,"to place"],
+  ["SOL","#9945FF","Core",536,-25,-4.5,560,0,90.61,97.63,null,14,10,158,"to place"],
+  ["HYPE","#50D2C1","Conviction",555,70,14.4,485,0,105,94.14,null,15,9,137,"to place"],
+  ["ZEC","#F4B728","Conviction",430,3,0.6,427,0,1195,1236,null,11,7,105,"to place"],
+  ["TAO","#E9EFF1","Conviction",169,22,14.5,148,0,273,245.1,null,4,3,42,"to place"],
+  ["SUI","#4DA2FF","Satellite",100,-5,-5.1,105,45,0.851,0.9229,0.801,3,3,42,"waiting"],
+  ["NEAR","#00EC97","Satellite",97,-32,-24.5,129,49,3.26,4.45,3.11,3,1,21,"waiting"],
+  ["PENGU","#A7C7E7","Speculative",107,-19,-15.4,126,25,0.00485,0.005902,0.00473,3,1,21,"waiting"],
+  ["PUMP","#6EE7B7","Speculative",95,25,35.2,70,0,0.00469,0.003574,null,2,1,21,"to place"],
 ];
 const TIERS = {Core:"BTC, ETH, SOL", Conviction:"HYPE, ZEC, TAO", Satellite:"real networks, not yet proven", Speculative:"memecoins, minimum size"};
 const a$ = n => (n < 0 ? "−" : "") + "A$" + Math.abs(n).toLocaleString("en-AU");
