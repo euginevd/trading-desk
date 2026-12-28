@@ -2865,6 +2865,19 @@ tr.dcb-row-open td a {
 .cps-orders .link {
   padding: 0;
 }
+.cps-orders .cps-what {
+  color: inherit;
+  text-align: left;
+}
+.cps-orders .dcb-id {
+  display: block;
+}
+.cps-orders .cps-acts {
+  white-space: nowrap;
+}
+.cps-orders .cps-acts .link + .link {
+  margin-left: 12px;
+}
 .cps-orders .pot-tag {
   display: inline-block;
   padding: 1px 7px;
@@ -3378,4 +3391,10 @@ dialog.dcw-close .dlg-btns .btn {
   height: 10px;
   margin-left: -1px;
   background: var(--text);
+}
+
+/* Invested's parts under its total stay inside the column. */
+.cps-invested {
+  display: block;
+  white-space: nowrap;
 }

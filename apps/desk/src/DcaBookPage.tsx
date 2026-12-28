@@ -709,6 +709,27 @@ function sortButton(
   );
 }
 
+// What a coin's waiting buy limits will spend, in US dollars.
+function buyLimits(orders: DcaOrder[]): number {
+  return orders
+    .filter((o) => o.side === "buy" && o.kind === "limit" && isOpen(o))
+    .reduce((sum, o) => sum + Number(o.spend ?? 0), 0);
+}
+
+// The Invested column: what went in plus what its limits will add, the parts under it; with no
+// limits waiting, the one figure.
+function InvestedCell({ added, limits, cash }: { added: number; limits: number; cash: Money }) {
+  if (!(limits > 0)) return <td className="r">{cash.whole(String(added))}</td>;
+  return (
+    <td className="r">
+      <b>{cash.whole(String(added + limits))}</b>
+      <small className="dcb-cell-note cps-invested">
+        {cash.whole(String(added))} + {cash.whole(String(limits))} limit
+      </small>
+    </td>
+  );
+}
+
 // A position opened in place: its waiting limit orders, one by one; the Orders panel has them all.
 function OpenOrders({
   orders,
@@ -718,6 +739,8 @@ function OpenOrders({
   onPanel,
   onTakeProfit,
   onAddFunds,
+  onOrder,
+  onCancel,
   open,
   cash,
 }: {
@@ -729,6 +752,8 @@ function OpenOrders({
   onPanel: () => void;
   onTakeProfit: () => void;
   onAddFunds: () => void;
+  onOrder: (ref: string, edit: boolean) => void; // the order drawer, to read or edit
+  onCancel: (order: DcaOrder) => void;
   cash: Money;
 }) {
   // Limit orders only (owner, 17 Dec 2026): what's bought is in the row and under Orders.
@@ -738,47 +763,67 @@ function OpenOrders({
   const live = orders.filter((o) => o.status !== "cancelled").length;
   return (
     <>
-      <table className="dcb-table cps-orders num">
-        <thead>
-          <tr>
-            <th>Order</th>
-            <th className="r">Price</th>
-            <th className="r">From now</th>
-            <th className="r">Amount</th>
-          </tr>
-        </thead>
-        <tbody>
-          {waiting.map((o) => {
-            const away = now ? (Number(o.price) / now - 1) * 100 : null;
-            const sell = o.side === "sell";
-            return (
-              <tr key={o.ref}>
-                <td>
-                  <span className={`pot-tag ${sell ? "is-sell" : "is-wait"}`}>
-                    {sell ? "Selling" : "Waiting"}
-                  </span>
-                </td>
-                <td className="r">{cash.price(o.price)}</td>
-                <td className="r muted">
-                  {away === null
-                    ? "—"
-                    : `fills ${Math.abs(away).toFixed(1)}% ${away > 0 ? "higher" : "lower"}`}
-                </td>
-                <td className="r">
-                  {cash.whole(sell ? String(Number(o.qty) * Number(o.price)) : (o.spend ?? "0"))}
-                </td>
-              </tr>
-            );
-          })}
-          {waiting.length === 0 && (
+      {/* Each waiting limit says what it buys or sells, at what price in both currencies, how
+          far from now, and edits or cancels in place (owner, 28 Dec 2026). No limits, no table. */}
+      {waiting.length > 0 && (
+        <table className="dcb-table cps-orders num">
+          <thead>
             <tr>
-              <td colSpan={4} className="muted">
-                No limit orders waiting.
-              </td>
+              <th>Order</th>
+              <th className="r">Price</th>
+              <th className="r">From now</th>
+              <th className="r">Amount</th>
+              <th>
+                <span className="visually-hidden">Actions</span>
+              </th>
             </tr>
-          )}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {waiting.map((o) => {
+              const away = now ? (Number(o.price) / now - 1) * 100 : null;
+              const sell = o.side === "sell";
+              const usd = sell ? String(Number(o.qty) * Number(o.price)) : (o.spend ?? "0");
+              const both = cash.currency !== "USD";
+              return (
+                <tr key={o.ref}>
+                  <td>
+                    <button
+                      type="button"
+                      className="link cps-what"
+                      onClick={() => onOrder(o.ref, false)}
+                    >
+                      <b className={sell ? "down" : "up"}>{sell ? "Sell" : "Buy"}</b> {qty(o.qty)}{" "}
+                      {o.coin}
+                    </button>
+                    <small className="dcb-id">limit · {o.week}</small>
+                  </td>
+                  <td className="r">
+                    {cash.price(o.price)}
+                    {both && <small className="dcb-id">{Number(o.price)} USDC</small>}
+                  </td>
+                  <td className="r muted">
+                    {away === null
+                      ? "—"
+                      : `${Math.abs(away).toFixed(1)}% ${away > 0 ? "above" : "below"} now`}
+                  </td>
+                  <td className="r">
+                    {cash.whole(usd)}
+                    {both && <small className="dcb-id">{two(usd)} USDC</small>}
+                  </td>
+                  <td className="r cps-acts">
+                    <button type="button" className="link" onClick={() => onOrder(o.ref, true)}>
+                      Edit
+                    </button>
+                    <button type="button" className="link" onClick={() => onCancel(o)}>
+                      Cancel
+                    </button>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      )}
       <PositionActions
         onTakeProfit={held ? onTakeProfit : undefined}
         onAddFunds={onAddFunds}
@@ -1183,7 +1228,13 @@ export default function DcaBookPage() {
                                   </span>
                                 )}
                               </td>
-                              <td className="r">{cash.whole(pos.added)}</td>
+                              {/* Invested with what its limits will add (owner, 28 Dec 2026):
+                                the total, then the two parts under it. */}
+                              <InvestedCell
+                                added={Number(pos.added)}
+                                limits={buyLimits(mine)}
+                                cash={cash}
+                              />
                               <td className="r">
                                 {/* Two lines, as before: the price now, then the average bought at. */}
                                 <span className="dcb-px">
@@ -1219,6 +1270,8 @@ export default function DcaBookPage() {
                                     now={nowPx}
                                     held={Number(pos.qty) > 0}
                                     onPanel={() => setOpenCoin(pos.coin)}
+                                    onOrder={(ref, edit) => setViewing({ ref, edit })}
+                                    onCancel={(o) => setCancelling(o)}
                                     open={
                                       selling === pos.coin
                                         ? "take"
@@ -1341,7 +1394,11 @@ export default function DcaBookPage() {
                               {t.pnlPct !== null && <small> ({pct1(t.pnlPct)})</small>}
                             </span>
                           </td>
-                          <td className="r">{cash.whole(t.added)}</td>
+                          <InvestedCell
+                            added={Number(t.added)}
+                            limits={buyLimits(book.orders)}
+                            cash={cash}
+                          />
                           <td />
                           <td className="r">{cash.whole(String(weeklyTotal))}</td>
                           {anyWaiting && <td />}

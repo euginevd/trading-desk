@@ -93,7 +93,10 @@ export default function CoinFunds({
   };
   const fetchPlan = () => {
     const mine = ++ask.current;
-    preview({ coin, total: quoteAmount, ...again }).then(
+    // Planned as if for at least 100: a small amount gets only the entry, and the limit nearest
+    // the aim is wanted whatever the amount; the chosen one then takes the amount typed.
+    const ladder = String(Math.max(Number(quoteAmount) || 0, 100));
+    preview({ coin, total: ladder, ...again }).then(
       (p) => {
         if (mine !== ask.current) return;
         setBusy(null);
