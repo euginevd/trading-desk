@@ -111,7 +111,8 @@ def _num(value: str) -> str:
 
 
 def close_out_text(state: dict[str, Any]) -> str:
-    """Monday's message (decision 96): the plan to date, then what 7pm will do on its own."""
+    """Monday's message (decisions 96 and 110): the plan to date and what's waiting. Nothing is
+    bought unless the owner chooses."""
     lines = [
         f"dca-agent: Monday close-out, week {state['week']}",
         f"Plan to date: {_num(state['planned'])} USDC ({state['weeks']} weeks)",
@@ -127,17 +128,17 @@ def close_out_text(state: dict[str, Any]) -> str:
             for o in rows
         )
 
-    lines += ["", "At 7pm, unless you choose:"]
+    lines += ["", "Nothing is bought unless you choose:"]
     if Decimal(state["toPlace"]) > 0:
         short = Decimal(state.get("needsDeposit") or "0")
-        line = f"- {_num(state['toPlace'])} USDC with no order yet is bought at market"
+        line = f"- {_num(state['toPlace'])} USDC has no order yet"
         if short > 0:
-            line += f"; {_num(state['needsDeposit'])} of it waits for a deposit"
+            line += f"; {_num(state['needsDeposit'])} of it needs a deposit"
         lines.append(line + ".")
     if carried:
-        lines.append(f"- Limits from earlier weeks are bought at market: {listed(carried)}.")
+        lines.append(f"- Limits from earlier weeks stay open: {listed(carried)}.")
     if fresh:
-        lines.append(f"- This week's limits wait one more week: {listed(fresh)}.")
+        lines.append(f"- This week's limits stay open: {listed(fresh)}.")
     lines += [
         "",
         "Buy everything now buys it all at market, limits too. Skip this week takes its amount "
@@ -147,19 +148,19 @@ def close_out_text(state: dict[str, Any]) -> str:
 
 
 def _due(state: dict[str, Any]) -> bool:
-    """Anything for 7pm to do: money with no order yet, or a limit from an earlier week."""
+    """Anything to ask about: money with no order yet, or a limit from an earlier week."""
     return Decimal(state["toPlace"]) > 0 or any(o.get("carried") for o in state["open"])
 
 
 def close_out(s: Services, now: datetime) -> str:
-    """5pm Monday: tell the owner what 7pm will do, with Buy everything now and Skip."""
+    """5pm Monday: tell the owner what's waiting, with Buy everything now and Skip."""
     state = DcaBook(Trading(s.binance, s.store, s.audit)).week_state()
     if Decimal(state["planned"]) <= 0 and not state["open"]:
         return "No weekly plan set and nothing open: nothing to close out."
     if state["skipped"]:
         return "This week is skipped: nothing to close out."
     if not _due(state):
-        return f"On plan: {_num(state['bought'])} USDC bought, nothing due at 7pm."
+        return f"On plan: {_num(state['bought'])} USDC bought, nothing to close out."
     week, _ = week_of(int(now.timestamp() * 1000))
     turn = now.replace(hour=19, minute=0, second=0, microsecond=0)
     buy = schedule.offer(s.store, "dca-close-out", week, turn, now)
@@ -169,26 +170,6 @@ def close_out(s: Services, now: datetime) -> str:
     )
     found = f"{len(state['open'])} open, {_num(state['toPlace'])} USDC with no order yet."
     return f"{found} {'Not sent: ' + missed if missed else 'Asked on Telegram.'}"
-
-
-def close_out_auto(s: Services, now: datetime) -> str:
-    """Just before 7pm Monday: the close-out runs on its own (decision 96), unless the week was
-    skipped. Money with no order yet and limits from earlier weeks are bought at market, up to
-    the free USDC that isn't the Trading account's; this week's limits wait one more week."""
-    book = DcaBook(Trading(s.binance, s.store, s.audit))
-    state = book.week_state(funds=False)
-    if state["skipped"] or not _due(state):
-        return "Nothing due." if not state["skipped"] else "This week is skipped."
-    week, _ = week_of(int(now.timestamp() * 1000))
-    try:
-        done = book.close_out(week, auto=True)
-    except (Refused, BinanceError) as error:
-        said = f"Not done: {getattr(error, 'message', None) or error}"
-        _tell(s, f"dca-agent: Monday close-out {said}")
-        return said
-    said = _done_words(done)
-    _tell(s, f"dca-agent: Monday close-out done. {said}")
-    return said
 
 
 def _done_words(done: dict[str, Any]) -> str:
@@ -227,7 +208,6 @@ def runners(s: Services, now: datetime) -> dict[str, schedule.Runner]:
         "pot-scan": lambda: scan(s, now),
         "dca-deposit": lambda: deposit_day(s, now),
         "dca-close-out": lambda: close_out(s, now),
-        "dca-close-out-auto": lambda: close_out_auto(s, now),
         "risk-check": lambda: risk_check(s, now),
         "risk-review": lambda: risk_review(s, now),
     }

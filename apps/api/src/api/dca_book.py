@@ -93,7 +93,7 @@ def first_friday(start: datetime) -> datetime:
 
 
 def close_out_of(friday: datetime) -> datetime:
-    """Monday 7pm after the week's Friday: unfilled limits are bought at market."""
+    """Monday 7pm after the week's Friday: the week turns over."""
     return (friday + timedelta(days=3)).replace(hour=19, minute=0)
 
 
@@ -862,37 +862,34 @@ class DcaBook:
         ]
 
     @locked
-    def close_out(self, asked: object = None, *, auto: bool = False) -> dict[str, Any]:
+    def close_out(self, asked: object = None) -> dict[str, Any]:
         """The close-out (decision 96), inside the week's window and only for the week shown
-        (`asked`, its key). The owner's Buy everything now (auto False) cancels every open plan
-        buy and buys what it didn't at market. Monday's own run (auto True) does that only for
-        limits placed in an earlier week, which have had their extra week; this week's wait one
-        more. Then the plan to date's money with no order yet is bought at market, up to the
+        (`asked`, its key), and only when the owner chooses Buy everything now (decision 110):
+        every open plan buy is cancelled and what it didn't buy is bought at market. Then the
+        plan to date's money with no order yet is bought at market, up to the
         free USDC that isn't the Trading account's; the rest waits for a deposit (`short`). One
         coin refused (a limit, Binance) never stops the others; it is named once in `missed`,
         and a limit refused before its cancel stays working."""
         week = self._window(asked)
         bought: list[str] = []
         missed: list[str] = []
-        failed = self._finish_limits(week, auto, bought, missed)
+        failed = self._finish_limits(week, bought, missed)
         short = self._buy_unplaced(week, failed, bought, missed)
         said = ", ".join(bought) or "nothing bought"
         if missed:
             said += f"; not bought: {', '.join(missed)}"
         if short > ZERO:
             said += f"; {plain(round(short, 2))} {QUOTE} waits for a deposit"
-        self._audit.record("dca", f"Close-out {week}{' (Monday)' if auto else ''}", said)
+        self._audit.record("dca", f"Close-out {week}", said)
         return {"closed": bought, "missed": missed, "short": plain(round(short, 2))}
 
-    def _finish_limits(
-        self, week: str, auto: bool, bought: list[str], missed: list[str]
-    ) -> set[str]:
-        """The open plan buys due: every one, or on Monday's own run only an earlier week's.
-        The coins refused, so the rest of the close-out leaves them alone."""
+    def _finish_limits(self, week: str, bought: list[str], missed: list[str]) -> set[str]:
+        """Every open plan buy, finished at market. The coins refused, so the rest of the
+        close-out leaves them alone."""
         failed: set[str] = set()
         for row in self.open_buys():
             coin = row["coin"]
-            if coin in failed or (auto and row["week"] == week):
+            if coin in failed:
                 continue
             try:
                 spend = self._finish(row, week)

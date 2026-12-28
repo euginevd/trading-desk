@@ -497,9 +497,7 @@ export default function DcaWidget({ now: given }: { now?: number }) {
         <h2 id="dcw-close-title">Buy everything now?</h2>
         <p>
           Open limits are cancelled and the rest is bought at market.
-          {now < cycle.closeOut && (
-            <span className="muted"> Or wait: {dated(cycle.closeOut)} 7pm buys it on its own.</span>
-          )}
+          <span className="muted"> Or wait: your limits stay open.</span>
         </p>
         <div className="dlg-btns">
           <button className="btn btn-small" type="button" disabled={closing} onClick={skipWeek}>
