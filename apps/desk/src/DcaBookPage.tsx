@@ -633,6 +633,9 @@ function Allocation({
 }) {
   const planned = target !== null && target > 0;
   const off = planned && Math.abs(share - target) > ALLOC_OFF;
+  // The gap between the two figures as shown, so "4% · target 3% · +1" adds up (owner, 28 Dec
+  // 2026); amber still goes by the exact gap.
+  const gap = planned ? Math.round(share) - Math.round(target) : 0;
   return (
     <span className="dcb-alloc">
       <span className="dcb-alloc-top">
@@ -646,11 +649,11 @@ function Allocation({
         {planned ? (
           <>
             target {Math.round(target)}%
-            {Math.round(share - target) !== 0 && (
+            {gap !== 0 && (
               <span className={off ? "dcb-open" : ""}>
                 {" · "}
-                {share > target ? "+" : "−"}
-                {Math.abs(Math.round(share - target))}
+                {gap > 0 ? "+" : "−"}
+                {Math.abs(gap)}
               </span>
             )}
           </>
@@ -1401,7 +1404,11 @@ export default function DcaBookPage() {
                           />
                           <td />
                           <td className="r">{cash.whole(String(weeklyTotal))}</td>
-                          {anyWaiting && <td />}
+                          {anyWaiting && (
+                            <td className="dcb-open">
+                              {limitsNow.length} · {cash.whole(String(buyLimits(book.orders)))}
+                            </td>
+                          )}
                         </tr>
                       </tfoot>
                     )}
