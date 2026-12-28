@@ -3,10 +3,14 @@
 // per limit with its price, amount and fill odds, each editable or left out. The desk plans an
 // entry that fills within the hour and limits under it at support; "re-plan" cancels the
 // position's waiting limits and plans their money again with what's added.
+// One order to start (owner, 28 Dec 2026): the planned limit nearest 60% odds takes the whole
+// amount, and Add order brings in the plan's next limit, splitting the amount evenly. The amount
+// is typed in the header's currency, sent in the quote at the desk's rate.
 import { useEffect, useRef, useState } from "react";
 import { dollars, limit, roundPrice } from "./dcaFormat";
 import { errorOf } from "./format";
 import AgentChat from "./AgentChat";
+import type { Money } from "./money";
 import type { LadderPreview, LadderRequest, StrategizeReply } from "./types";
 
 // What the agent is asked with: the caller adds the book, coin and position.
@@ -19,10 +23,21 @@ export type Ask = (body: {
 
 type Row = { price: string; spend: string; why: string; on: boolean };
 const MIN = 10;
+const AIM = 60; // the fill odds the first order aims for (dca-agent: 50-70%)
+
+// An amount split evenly over n orders, in cents, the last taking what rounding leaves.
+function split(total: number, n: number): string[] {
+  const cents = Math.round(total * 100);
+  const each = Math.floor(cents / n);
+  return Array.from({ length: n }, (_, i) =>
+    ((i === n - 1 ? cents - each * (n - 1) : each) / 100).toFixed(2),
+  );
+}
 
 export default function CoinFunds({
   coin,
   quote = "USDC",
+  cash,
   waiting,
   preview,
   place,
@@ -33,6 +48,7 @@ export default function CoinFunds({
 }: {
   coin: string;
   quote?: string;
+  cash?: Money; // the header's currency: the amount is typed in it
   waiting: { count: number; usd: number }; // the position's limits still waiting
   preview: (body: LadderRequest) => Promise<LadderPreview>;
   place: (body: LadderRequest & { anyway: boolean; override: boolean }) => Promise<unknown>;
@@ -41,7 +57,13 @@ export default function CoinFunds({
   onClose: () => void;
   onPlaced: (said: string) => void;
 }) {
-  const [amount, setAmount] = useState("20");
+  // A dollar-like header currency is typed and converted; US$ and bitcoin stay in the quote.
+  const local = cash && cash.currency !== "USD" && cash.currency !== "BTC" ? cash : null;
+  const unit = local ? local.currency : quote;
+  const [amount, setAmount] = useState(local ? "30" : "20");
+  const inQuote = local ? Number(amount) / local.rate : Number(amount);
+  const quoteAmount = Number.isFinite(inQuote) ? inQuote.toFixed(2) : "0";
+  const [spare, setSpare] = useState<Row[]>([]); // the plan's other limits, for Add order
   const [replace, setReplace] = useState(false);
   const [seen, setSeen] = useState<LadderPreview | null>(null);
   const [rows, setRows] = useState<Row[]>([]);
@@ -51,31 +73,6 @@ export default function CoinFunds({
   const ask = useRef(0);
   const again = replace ? { replace: true } : {};
 
-  const fetchPlan = () => {
-    const mine = ++ask.current;
-    preview({ coin, total: amount, ...again }).then(
-      (p) => {
-        if (mine !== ask.current) return;
-        setBusy(null);
-        setSeen(p);
-        setRows(p.rungs.map((r) => ({ price: r.price, spend: r.spend, why: r.why, on: true })));
-      },
-      (e: unknown) => {
-        if (mine !== ask.current) return;
-        setBusy(null);
-        setError(errorOf(e, "No limits could be planned."));
-      },
-    );
-  };
-  const plan = () => {
-    setBusy("plan");
-    setError(null);
-    fetchPlan();
-  };
-  // Planned once on open, and again when re-planning the waiting limits is ticked.
-  useEffect(fetchPlan, [replace]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const live = rows.filter((r) => r.on);
   // An edit, or a limit left out: the same limits read again for their odds and the rules.
   const reread = (next: Row[]) => {
     setRows(next);
@@ -94,8 +91,59 @@ export default function CoinFunds({
       );
     }, 400);
   };
+  const fetchPlan = () => {
+    const mine = ++ask.current;
+    preview({ coin, total: quoteAmount, ...again }).then(
+      (p) => {
+        if (mine !== ask.current) return;
+        setBusy(null);
+        if (!p.rungs.length) {
+          setSeen(p);
+          setRows([]);
+          return;
+        }
+        // One order: the planned limit nearest the aim takes it all; the rest wait for Add order.
+        const gap = (i: number) => Math.abs((p.rungs[i]?.odds ?? 0) - AIM);
+        const best = p.rungs.reduce((k, _r, i) => (gap(i) < gap(k) ? i : k), 0);
+        const pick = p.rungs[best];
+        if (!pick) return;
+        setSeen({ ...p, rungs: [pick] });
+        setSpare(
+          p.rungs
+            .filter((_, i) => i !== best)
+            .map((r) => ({ price: r.price, spend: "0", why: r.why, on: true })),
+        );
+        reread([{ price: pick.price, spend: quoteAmount, why: pick.why, on: true }]);
+      },
+      (e: unknown) => {
+        if (mine !== ask.current) return;
+        setBusy(null);
+        setError(errorOf(e, "No limits could be planned."));
+      },
+    );
+  };
+  const plan = () => {
+    setBusy("plan");
+    setError(null);
+    fetchPlan();
+  };
+  // Planned once on open, and again when re-planning the waiting limits is ticked.
+  useEffect(fetchPlan, [replace]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const live = rows.filter((r) => r.on);
   const edit = (i: number, change: Partial<Row>) =>
     reread(rows.map((r, k) => (k === i ? { ...r, ...change } : r)));
+  // Another order from the plan: the one closest under the last, the amount split evenly.
+  const addOrder = () => {
+    const [next, ...rest] = spare;
+    if (!next) return;
+    const all = [...rows, next];
+    const sum = rows.reduce((s, r) => s + (Number(r.spend) || 0), 0) || Number(quoteAmount);
+    const parts = split(sum, all.length);
+    setSpare(rest);
+    reread(all.map((r, i) => ({ ...r, spend: parts[i] ?? "0" })));
+  };
+  const name = (i: number) => `Order ${i + 1}`;
 
   // The preview's rows follow the ticked ones, in order.
   const seenOf = (i: number) => {
@@ -146,18 +194,23 @@ export default function CoinFunds({
               inputMode="decimal"
               value={amount}
               onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ""))}
-              aria-label={`Amount in ${quote}`}
+              aria-label={`Amount in ${unit}`}
             />
-            <small>{quote}</small>
+            <small>{unit}</small>
           </span>
+          {local && (
+            <small className="muted">
+              ≈ {quoteAmount} {quote}
+            </small>
+          )}
         </label>
         <button type="submit" className="btn btn-accent" disabled={busy !== null}>
           {busy === "plan" ? "Planning…" : seen ? "Plan again" : "Plan it"}
         </button>
         <p className="muted dcf-hint">
-          {seen?.planWhy
-            ? `${seen.planWhy} The first fills within the hour; the rest wait at support.`
-            : "The desk plans an entry that fills within the hour, then limits under it at support."}
+          {rows.length > 1
+            ? "The amount is split evenly; edit any order's price or amount."
+            : `One limit at about ${AIM}% odds of filling within a week. Add order to spread it.`}
         </p>
       </form>
       {waiting.count > 0 && (
@@ -184,8 +237,7 @@ export default function CoinFunds({
                   className={`dcf-seg tone-${(i % 5) + 1}`}
                   style={{ flexGrow: Number(r.spend) }}
                 >
-                  <b>{i === 0 ? "Entry" : `Limit ${i}`}</b>{" "}
-                  {Math.round((Number(r.spend) * 100) / Math.max(total, 1))}%
+                  <b>{name(i)}</b> {Math.round((Number(r.spend) * 100) / Math.max(total, 1))}%
                 </span>
               ) : null,
             )}
@@ -211,13 +263,13 @@ export default function CoinFunds({
                   return (
                     <tr key={i}>
                       <td>
-                        <b>{i === 0 ? "Entry" : `Limit ${i}`}</b>
+                        <b>{name(i)}</b>
                         {seen && <small className="dcb-id">now {limit(seen.now)}</small>}
                       </td>
                       <td className="r">
                         <input
                           className="dcb-num"
-                          aria-label={`${i === 0 ? "Entry" : `Limit ${i}`} price`}
+                          aria-label={`${name(i)} price`}
                           inputMode="decimal"
                           value={r.price}
                           disabled={!r.on}
@@ -227,7 +279,7 @@ export default function CoinFunds({
                       <td className="r">
                         <input
                           className="dcb-num"
-                          aria-label={`${i === 0 ? "Entry" : `Limit ${i}`} amount`}
+                          aria-label={`${name(i)} amount`}
                           inputMode="decimal"
                           value={r.on ? r.spend : ""}
                           placeholder="0"
@@ -260,7 +312,7 @@ export default function CoinFunds({
                           <button
                             type="button"
                             className="dpf-x"
-                            aria-label={`Remove ${i === 0 ? "the entry" : `limit ${i}`}`}
+                            aria-label={`Remove order ${i + 1}`}
                             onClick={() => reread(rows.filter((_, k) => k !== i))}
                           >
                             ×
@@ -273,8 +325,14 @@ export default function CoinFunds({
               </tbody>
             </table>
           </div>
+          {spare.length > 0 && (
+            <button type="button" className="btn btn-small dcf-add" onClick={addOrder}>
+              + Add order
+            </button>
+          )}
           <p className="dcb-note">
             Total {dollars(String(total))}
+            {local && <> ({local.full(String(total))})</>}
             {seen?.avg && <> at an average of {roundPrice(seen.avg)}</>}
             {seen && <>, likely {dollars(seen.likely)} within a week</>}. Fill in 7 days: how often,
             over the last year, the price fell that far within a week.
@@ -319,7 +377,7 @@ export default function CoinFunds({
                   strategize({
                     message,
                     history,
-                    total: amount,
+                    total: quoteAmount,
                     rows: live.map((r) => ({ price: r.price, amount: r.spend, why: r.why })),
                   })
                 }

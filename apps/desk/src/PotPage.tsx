@@ -415,6 +415,7 @@ function CoinPositions({
                             </tbody>
                           </table>
                           <PositionActions
+                            open={taking === r.key ? "take" : funding === r.key ? "add" : null}
                             onTakeProfit={
                               r.bought.length
                                 ? () => {

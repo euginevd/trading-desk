@@ -718,12 +718,14 @@ function OpenOrders({
   onPanel,
   onTakeProfit,
   onAddFunds,
+  open,
   cash,
 }: {
   orders: DcaOrder[];
   now: number | null;
   held: boolean;
   funds?: ReactNode; // Add funds, open in the row
+  open: "take" | "add" | null; // the panel open in the row, its button lit
   onPanel: () => void;
   onTakeProfit: () => void;
   onAddFunds: () => void;
@@ -777,7 +779,11 @@ function OpenOrders({
           )}
         </tbody>
       </table>
-      <PositionActions onTakeProfit={held ? onTakeProfit : undefined} onAddFunds={onAddFunds}>
+      <PositionActions
+        onTakeProfit={held ? onTakeProfit : undefined}
+        onAddFunds={onAddFunds}
+        open={open}
+      >
         <button type="button" className="btn btn-small" onClick={onPanel}>
           Orders{live > 0 ? ` · ${live}` : ""}
         </button>
@@ -1213,6 +1219,13 @@ export default function DcaBookPage() {
                                     now={nowPx}
                                     held={Number(pos.qty) > 0}
                                     onPanel={() => setOpenCoin(pos.coin)}
+                                    open={
+                                      selling === pos.coin
+                                        ? "take"
+                                        : adding === pos.coin
+                                          ? "add"
+                                          : null
+                                    }
                                     onTakeProfit={() => {
                                       setAdding(null);
                                       setSelling(selling === pos.coin ? null : pos.coin);
@@ -1268,6 +1281,7 @@ export default function DcaBookPage() {
                                           <CoinFunds
                                             coin={pos.coin}
                                             quote={book.quote}
+                                            cash={cash}
                                             waiting={{
                                               count: mine.filter(
                                                 (o) =>
