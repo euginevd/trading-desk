@@ -4,7 +4,7 @@ The decisions in force, newest last, one line each; the full record (date, why, 
 
 Decisions 1 to 32: [decisions/index-01-32.md](decisions/index-01-32.md). Decisions 33 to 57: [decisions/index-33-57.md](decisions/index-33-57.md). Decisions 58 to 80: [decisions/index-58-80.md](decisions/index-58-80.md).
 
-To add one: its line here, and its record in a file of its own in [decisions/](decisions/), such as `0110-topic.md`, from [template.md](decisions/template.md). The format is the same in every repo, and [reef-architecture](https://github.com/euginevd/reef-architecture/blob/main/decisions/README.md#records-in-other-repos) explains it. A replaced one moves to `decisions/archive/`. Decisions 3, 7 and 11 were replaced early and have only their line.
+To add one: its line here, and its record in a file of its own in [decisions/](decisions/), such as `0111-topic.md`, from [template.md](decisions/template.md). The format is the same in every repo, and [reef-architecture](https://github.com/euginevd/reef-architecture/blob/main/decisions/README.md#records-in-other-repos) explains it. A replaced one moves to `decisions/archive/`. Decisions 3, 7 and 11 were replaced early and have only their line.
 
 81. trading-agent.md is the one strategy record, each style Built and Not built yet; every version kept; the daily scan is swing, plus position on Mondays. [Record](decisions/0081-strategy-record.md)
 82. The odds check: each pick's rule re-run on past candles and simulated from them, a warning not a gate; the record decides once it has 8 decided signals. [Record](decisions/0082-odds-check.md)
@@ -21,7 +21,7 @@ To add one: its line here, and its record in a file of its own in [decisions/](d
 93. No stop wider than Binance holds: capped at 18% under entry, refused outside the pair's band. [Record](decisions/0093-widest-stop.md)
 94. Hold with no stop: a trade stays in Positions with no exits until a stop is set. [Record](decisions/0094-no-stop.md)
 95. trading-agent judges the near misses too, watch only: Wait or Pass, never Take; "Near" tags gone. [Record](decisions/0095-near-misses.md)
-96. The DCA plan is a running total; Monday buys what has no order yet and limits a week old, within free USDC that isn't the Trading account's. [Record](decisions/0096-running-total.md)
+96. *Partly superseded by 110:* The DCA plan is a running total; Monday buys what has no order yet and limits a week old, within free USDC that isn't the Trading account's. [Record](decisions/0096-running-total.md)
 97. The owner's own trades warn past the account's soft rules; no cap on the Trading account; ladders with optional stops; the scan reads macro, mood and dominance as context. [Record](decisions/0097-soft-warnings.md)
 98. Old smart trades deleted; the Trading account trades. [Record](decisions/0098-old-trades.md)
 99. The TAO wallet becomes the Ledger: TAO by Taostats, the other coins by public address (Solana, Ethereum, HyperEVM, Sui, NEAR, Bitcoin by xpub); moved coins keep their Binance cost. [Record](decisions/0099-ledger-wallet.md)
@@ -35,3 +35,4 @@ To add one: its line here, and its record in a file of its own in [decisions/](d
 107. The DCA page: three tiles (value against put in, P&L, Binance's free and locked USDC), a positions table of plain figures with a total, and the Plan as the month against a monthly A$ goal that Buy this week works towards; all in the header's currency. [Record](decisions/0107-dca-figures.md)
 108. One book: the Trading account's trades and waiting limits move into the DCA book (`api.pot_merge`, once); Trade shows the DCA book alone, and Trades and Market scan sit behind their own switch, off. [Record](decisions/0108-one-book.md)
 109. The containers are `web`, `app` and `backtest`; SQLite stays, so there is no `db`. [Record](decisions/0109-containers.md)
+110. Monday's automatic market buy goes: at 5pm the desk still says what's waiting, and buys only when the owner chooses Buy everything now. Partly supersedes 96. [Record](decisions/0110-market-buy.md)

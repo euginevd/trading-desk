@@ -2,6 +2,8 @@
 
 **Status:** Accepted, 21 November 2026
 
+Partly superseded by [0110](0110-market-buy.md).
+
 ## Decision
 
 The DCA plan as a running total, with a deadline on every dollar.
